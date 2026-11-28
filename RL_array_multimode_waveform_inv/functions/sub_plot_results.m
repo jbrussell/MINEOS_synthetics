@@ -323,13 +323,17 @@ for e0 = unique([1 min(8, max([rec.event]))])
         stn = ceil(rec(r).idx/cfg.N); tt = mod(rec(r).idx - 1, cfg.N)*cfg.dt + rec(r).tred;
         for q = 1:numel(pick)
             subplot(numel(pick), 2, 2*(q-1) + wv); hold on; box on;
-            s = stn == pick(q); ymax = 1.15*max(abs(rec(r).d(s)));
+            s = stn == pick(q);
+            if ~any(s), title(sprintf('%s: no samples', sta{pick(q)})); continue; end   % station not in this record
+            ymax = 1.15*max(abs(rec(r).d(s))); if ~(ymax > 0), ymax = 1; end
             io = s & rec(r).wt == 2*wv-1; iF = s & rec(r).wt == 2*wv;
             % window edges: vertical lines (overtone window orange, fundamental
             % window blue; one surface-wave window: both edges grey)
             if sw_, cw_ = {[0.45 0.45 0.45], [0.45 0.45 0.45]}; else, cw_ = {[0.95 0.5 0.1], [0.2 0.4 0.95]}; end
-            for tw_ = [min(tt(io)) max(tt(io))], plot(tw_*[1 1], ymax*[-1 1], '--', 'color', cw_{1}, 'linewidth', 1); end
-            for tw_ = [min(tt(iF)) max(tt(iF))], plot(tw_*[1 1], ymax*[-1 1], '--', 'color', cw_{2}, 'linewidth', 1); end
+            % (skip a window with no samples at this station: min/max of an empty
+            % column gives a 0x2 loop range whose iterations are empty)
+            if any(io), for tw_ = [min(tt(io)) max(tt(io))], plot(tw_*[1 1], ymax*[-1 1], '--', 'color', cw_{1}, 'linewidth', 1); end, end
+            if any(iF), for tw_ = [min(tt(iF)) max(tt(iF))], plot(tw_*[1 1], ymax*[-1 1], '--', 'color', cw_{2}, 'linewidth', 1); end, end
             hd = plot(tt(s), rec(r).d(s), 'k-', 'linewidth', 1.5);
             if isfield(rec, 'start') && any(isfinite(rec(r).start(s))), hp = plot(tt(s), rec(r).start(s), '-', 'color', [0 0.6 0]);
             else, hp = plot(NaN, NaN, '-', 'color', [0 0.6 0]); end    % setup made without step-1 start synthetics
