@@ -69,7 +69,8 @@ if ~isempty(ash)
     end
     fprintf('arrival-angle anomalies (deg, by event): %s\n', mat2str(round(dth_true*100)/100));
 end
-Tdisp = optget(opt, 'Tdisp', logspace(log10(0.95*17), log10(1.02*112), 10));
+fcb_ = wave_band(optget(opt, 'fc', []), 0);    % band covering both wave types (as prep_mineos_idagrn)
+Tdisp = optget(opt, 'Tdisp', logspace(log10(0.95/fcb_(4)), log10(1.02/fcb_(1)), 10));
 
 % MINEOS + idagrn6 of the true model (all data branches)
 U = cell(2, nev); TYs = 'TS';
