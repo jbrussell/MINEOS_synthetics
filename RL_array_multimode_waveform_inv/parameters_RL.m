@@ -185,6 +185,8 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   fit better but trade off with the structure: 12 gave multimodal,
     ...                                  %   unmixed posteriors)
     'spec_Kt',  3, 'tau_prior', 15, 'dtau_prior', 10, ...   % tau_n(w): Legendre terms, prior std (s)
+    'spec_Ka',  2, ...                   % dth_n(w): Legendre terms in log w (1: constant angle per branch; 2: constant
+    ...                                  %   + linear trend; 0, i.e. no arrival-angle terms, is untested)
     'dth_prior', 5, 'dth1_prior', 5, ... % dth_n(w): prior std (deg) of the constant and the higher Legendre terms
     ...                                  %   (tiny values, e.g. 0.01, hold the arrival angles at 0: line tests)
     ... % waveform windows: opt.windows chooses how; fund_margin and U_start only apply to some choices
