@@ -1,0 +1,37 @@
+Run _line2o: 4 chains/ensembles, 600 saved samples
+reference updated at the end of burn-in (RLinv_step1_upd_line2o, mean of 40 late burn-in samples); log L(true) 61759.7 -> 65257.1
+  logL change of the end-of-burn-in states [1061 591 1641 1099]
+  PT states restarted around the updated reference (pt_restart 'refT1_TNjitter'), second burn-in 375 iterations
+  (restart kept the burn-in noise sigma, rho)
+vsv : R-hat median 3.62 max 58.96 | truth in 5-95%:  47% | mean|err| 0.036 | chain-mean spread 0.027 | 5-95 width 0.067
+vsh : R-hat median 3.29 max 40.04 | truth in 5-95%:  22% | mean|err| 0.092 | chain-mean spread 0.028 | 5-95 width 0.072
+xi  : R-hat median 3.83 max 34.23 | truth in 5-95%:  34% | mean|err| 0.033 | chain-mean spread 0.012 | 5-95 width 0.030
+Love phase velocity R-hat max per mode: [3.73 3.71 8.64 12.57]
+Rayleigh phase velocity R-hat max per mode: [3.91 7.75 16.71 18.03]
+posterior median logL per chain: [65677 65543 65236 65329] | true model 65257.1
+interior control points: Vsv median 8 (5-95%: 7-10); xi median 7 (5-95%: 6-8)
+priors: smoothness smooth_sig [0.0002 0.0002] (vsv_vsh, per 10 km); reference Vsv vsv_ref_sig -1 km/s (per 10 km; 0 = off)
+priors: xi uniform 0.85-1.15; xi toward 1 with xi_ref_sig 0 (per 10 km; 0 = off)
+priors: xi strength sampled (hierarchical): sigma_xi median 0.046 [5-95%: 0.038-0.057]
+single surface-wave window per wave type: noise slots (L, L, R, R) tied
+noise correlation r (L ovt, L fund, R ovt, R fund): posterior [0.67 0.67 0.86 0.86] +- [0.04 0.04 0.09 0.09] | empirical [0.66 0.66 0.66 0.66]
+noise sigma / sigma_true: [1.08 1.08 1.92 1.92]
+xi band averages (depth below seafloor): posterior mean [5-95%] | true | reference
+    7- 60 km: 1.007 [0.999-1.022] | 1.077 | 1.000
+   60-160 km: 1.063 [1.054-1.071] | 1.064 | 1.000
+  160-250 km: 1.049 [1.041-1.055] | 1.001 | 1.000
+  250-350 km: 1.006 [0.994-1.020] | 1.001 | 1.001
+final posterior (all ensembles pooled, 600 samples): figs_line2o/posterior_summary_line2o.mat
+interior control points (pooled): Vsv mean 8.1 median 8, 95% 7-10, R-hat 1.77; xi mean 6.9 median 7, 95% 6-8, R-hat 2.33
+nuisance parameters vs truth (posterior mean - true; z = that / posterior std; tau truth = projection of the MINEOS path delay;
+  tau after removing whole-cycle shifts k 2 pi/w, which leave the waveforms unchanged)
+  branch 0: records with the recovered tau shifted by whole cycles: 1 of 2 (k = 1); fit at the true structure: 1
+  branch 1: records with the recovered tau shifted by whole cycles: 1 of 2 (k = -1); fit at the true structure: 0
+  branch 2: records with the recovered tau shifted by whole cycles: 1 of 2 (k = 1); fit at the true structure: 0
+  branch 3: records with the recovered tau shifted by whole cycles: 0 of 2 (k = []); fit at the true structure: 0
+  tau constant  (s): rms error by branch [6.65 17.33 13.66 1.84] | truth in 5-95% [50 0 0 50] % | rms z [13.5 2.4 1.3 10.9]
+  tau linear    (s): rms error by branch [5.42 13.08 16.18 3.27] | truth in 5-95% [50 50 50 50] % | rms z [13 3.9 1 5.1]
+  tau quadratic (s): rms error by branch [0.64 2.41 5.5 2.52] | truth in 5-95% [50 50 0 50] % | rms z [7.8 8 7.4 6.1]
+  dth constant  (deg): rms error by branch [0 0 0 0] | truth in 5-95% [50 0 50 0] % | rms z [1.6 5.9 1.9 3.7]
+  dth linear    (deg): rms error by branch [0 0 0 0] | truth in 5-95% [50 0 50 50] % | rms z [1.7 2.3 2 4.4]
+  B (vs fit at the true structure): rms |B| difference by branch [0.01;0.11;0.21;0.15] | rms phase difference [67;36;67;51] deg
