@@ -48,6 +48,13 @@
 %       full update is rejected (below), the run continues as 'lin' (step-1
 %       waveform reference, the last linearization update).
 %   'none': the reference of opt.prepfile (step 1) throughout.
+% opt.pt_restart ('' default): after an ACCEPTED full update ('burnin',
+%   'lin_burnin'), restart the PT states around the updated reference (the
+%   burn-in mean) instead of continuing from the burn-in states: 'ref',
+%   'refT1_TNrandom' or 'refT1_TNjitter' (as opt.pt_start; cfg.startp holds
+%   the start model, the priors keep the step-1 cfg.refp), followed by a
+%   second burn-in of opt.pt_burn2 iterations (default pt_burn/2) before
+%   the pt_nit - pt_burn sampling iterations.
 %   The update is kept only if the end-of-burn-in (T = 1) states of the
 %   chains fit the data at least as well with it on average (refupd<tag>.mat
 %   records the log-likelihood changes dL and whether it was reverted).
@@ -350,10 +357,23 @@ elseif ~isempty(runs)
     end
     clear Pu
     pt2 = pt; pt2.nit = pt.nit - pt.burn; pt2.burn = 0; pt2.jump_last = 0;
+    mc2 = mc; rst_ = optget(opt, 'pt_restart', '');
+    rst_ = ~isempty(rst_) && ~lino_ && ~U.reverted;   % (restart only after an accepted full update)
+    if rst_
+        % restart around the updated reference: start model = the burn-in mean
+        % (U.vsv, U.vsh on zplot), a second burn-in, then the same sampling length
+        mc2.pt_start = opt.pt_restart;
+        etp_ = cfg.refp.eta; if ~isempty(U.eta), etp_ = U.eta; end
+        cfg_u.startp = struct('z', zplot, 'vsv', U.vsv(:), 'vsh', U.vsh(:), 'eta', etp_(:));
+        b2_ = optget(opt, 'pt_burn2', []); if isempty(b2_), b2_ = round(pt.burn/2); end
+        pt2.burn = pt.thin*round(b2_/pt.thin); pt2.nit = pt2.burn + (pt.nit - pt.burn); pt2.jump_last = pt2.burn;
+        fprintf('pt_restart ''%s'': PT states restarted around the updated reference, second burn-in %d iterations\n', ...
+            opt.pt_restart, pt2.burn);
+    end
     parfor (q = 1:numel(runs), parw_)
         ic = runs(q);
         if exist(chainf(ic), 'file') == 2, continue; end
-        B = load(burnf(ic)); S0 = B.Sf;
+        B = load(burnf(ic)); S0 = B.Sf; if rst_, S0 = {}; end   % (restart: new start states)
         for k = 1:numel(S0)                       % linearization points at the new reference
             [sk, okk] = lr_common('disp', struct(), S0{k}.m, cfg_u, Tdisp, fb, nm, 'both');
             if ~okk, error('state %d of chain %d has no valid dispersion with the new reference', k, ic); end
@@ -361,7 +381,7 @@ elseif ~isempty(runs)
                 S0{k}.lin = spec_refine(U.lin0, rec_u, sk.Cf, S0{k}.sig, S0{k}.rho, cfg_u, mc, nm, opt.upd_ngn);
             end
         end
-        [sv, st, info] = run_pt_LR(rec_u, cfg_u, mc, Tdisp, fb, nm, zplot, 3000 + ic, U.lin0, setfield(pt2, 'ckpt', ckf(ic, 'samp')), ic, S0);
+        [sv, st, info] = run_pt_LR(rec_u, cfg_u, mc2, Tdisp, fb, nm, zplot, 3000 + 500*rst_ + ic, U.lin0, setfield(pt2, 'ckpt', ckf(ic, 'samp')), ic, S0);
         sv.L = [B.sv1.L; sv.L];                   % full trace (burn-in: old reference)
         info.Ltrace = [B.info1.Ltrace; info.Ltrace];
         info.swap = info.swap + B.info1.swap;
@@ -372,6 +392,7 @@ elseif ~isempty(runs)
             end
         end
         info.ref_update = updf;
+        if rst_, info.restart = struct('mode', opt.pt_restart, 'burn2', pt2.burn); end
         save_pt(chainf(ic), sv, st, ic, info); rmck(ckf(ic, 'samp'));
     end
 end

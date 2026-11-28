@@ -78,6 +78,11 @@ for fo = [1 fid]
     elseif ~isempty(upd) && upd_plot
         fprintf(fo, 'reference updated at the end of burn-in (%s, mean of %d late burn-in samples); log L(true) %.1f -> %.1f\n', ...
             upd.refid, upd.nsamples, Ltrue_setup, Ltrue);
+        if isfield(upd, 'dL'), fprintf(fo, '  logL change of the end-of-burn-in states %s\n', mat2str(round(upd.dL(:)'))); end
+        if isfield(infc{1}, 'restart')
+            fprintf(fo, '  PT states restarted around the updated reference (pt_restart ''%s''), second burn-in %d iterations\n', ...
+                infc{1}.restart.mode, infc{1}.restart.burn2);
+        end
     elseif ~isempty(upd)
         fprintf(fo, 'reference update at the end of burn-in REJECTED (end-of-burn-in states fit worse, dL = %s): reference not updated\n', ...
             mat2str(round(upd.dL')));
@@ -116,7 +121,7 @@ for wv = 1:2
     for fo = [1 fid], fprintf(fo, '%s phase velocity R-hat max per mode: %s\n', ...
             wfull{wv}, mat2str(round(rc*100)/100)); end
 end
-Lp = cellfun(@(x) median(x.L(mc.burn+1:end)), svc);
+Lp = cellfun(@(x) median(x.L(end-(mc.nit-mc.burn)+1:end)), svc);   % (sampling part; longer trace after a D3 pt_restart)
 for fo = [1 fid]
     fprintf(fo, 'posterior median logL per chain: %s | true model %.1f\n', mat2str(round(Lp')), Ltrue);
     kx = cell2mat(cellfun(@(x) x.kx, svc, 'uniformoutput', false));
@@ -435,7 +440,8 @@ subplot(1, 4, 1); hold on; box on;
 for ic = 1:nc, plot(svc{ic}.L - Ltrue, 'color', ccol(ic,:)); end
 Lall = cell2mat(cellfun(@(x) x.L(round(mc.burn/2):end), svc, 'uniformoutput', false)) - Ltrue;
 ylim([min(Lall) - 20, max(max(Lall), 0) + 20]);
-plot([1 mc.nit], [0 0], 'r--'); yl = ylim; plot(mc.burn*[1 1], yl, 'k:');
+nL_ = numel(svc{1}.L); plot([1 nL_], [0 0], 'r--'); yl = ylim; plot(mc.burn*[1 1], yl, 'k:');
+if nL_ > mc.nit, plot((nL_ - (mc.nit - mc.burn))*[1 1], yl, 'k:'); end   % (end of the second burn-in, pt_restart)
 xlabel('iteration'); ylabel('log L - log L(true)'); title('Log likelihood (red: true model)');
 wl4 = {'L ovt', 'L fund', 'R ovt', 'R fund'};
 if sw_, wl4 = {'L', 'L (tied)', 'R', 'R (tied)'}; end

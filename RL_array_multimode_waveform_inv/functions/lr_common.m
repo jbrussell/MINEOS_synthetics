@@ -100,7 +100,11 @@ switch action
         % spaced in (zmin, zmax), top end and interior values fitted by least
         % squares to its Vsv and xi on a 1 km grid (bottom tied as always);
         % values clipped to the prior bounds
+        % (cfg.startp, if present: the start model instead, e.g. the updated
+        % reference of a restart after the full reference update, D3 opt.pt_restart;
+        % cfg.refp itself stays the step-1 model of the priors)
         [cfg, mc] = varargin{:};
+        if isfield(cfg, 'startp') && ~isempty(cfg.startp), cfg.refp = cfg.startp; end
         k = 8; if isfield(mc, 'pt_start_k') && ~isempty(mc.pt_start_k), k = mc.pt_start_k; end
         k = min([k, mc.kvmax, mc.kxmax]);
         zq = (cfg.zmin:1:cfg.zmax - 1)';
