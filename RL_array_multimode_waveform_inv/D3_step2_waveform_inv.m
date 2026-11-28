@@ -312,6 +312,10 @@ elseif ~isempty(runs)
                             [~, Lr] = nuis_relin(rec(r), sk.Cf{rec(r).wave}, s1.lin{r}, cfg_u, s1.sig, s1.rho, mc, nm, false);
                             Ln = Ln + Lr;
                         end
+                        if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d)   % joint dispersion term (opt.s2_disp), as in Ltrace
+                            dl_ = 1; if isfield(s1, 'dl'), dl_ = s1.dl; end
+                            Ln = Ln + disp_loglike_s2(sk.CR, cfg_u, dl_);
+                        end
                         dC = 100*[(sk.CL - s1.CL)./s1.CL, (sk.CR - s1.CR)./s1.CR];
                         dC = dC(isfinite(dC)); dCmax(i) = max(abs(dC)); dCrms(i) = sqrt(mean(dC.^2));
                     end
@@ -346,6 +350,10 @@ elseif ~isempty(runs)
                         [~, Lr] = nuis_relin(rec_u(r), sk.Cf{rec_u(r).wave}, lk{r}, cfg_u, s1.sig, s1.rho, mc, nm, false);
                         Ln = Ln + Lr;
                     end
+                    if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d)   % joint dispersion term (opt.s2_disp), as in Ltrace
+                        dl_ = 1; if isfield(s1, 'dl'), dl_ = s1.dl; end
+                        Ln = Ln + disp_loglike_s2(sk.CR, cfg_u, dl_);
+                    end
                 end
                 dL(i) = Ln - B.info1.Ltrace(end, 1);
             end
@@ -365,6 +373,7 @@ elseif ~isempty(runs)
             else
                 U.Ltrue = NaN;
                 if any(isfinite(Ctrue_f{1}(:))), U.Ltrue = fit_nuisance_LR(rec_u, Ctrue_f, sig_true, rho_emp, cfg_u, mc, nm); end
+                if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d), U.Ltrue = U.Ltrue + disp_loglike_s2(CtrueR, cfg_u, 1); end   % (as the setup's Ltrue)
                 fprintf('logL of the true structure with the updated reference: %.1f (was %.1f)\n', U.Ltrue, Ltrue);
             end
             if lb_, U.stages = cellfun(@(x) rmfield(x, 'lin0'), Uall, 'UniformOutput', false); end
