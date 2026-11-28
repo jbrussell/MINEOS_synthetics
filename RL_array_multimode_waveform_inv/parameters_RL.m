@@ -164,6 +164,8 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   step 1 kept, so tau, dth, B keep their meaning); 'burnin': recompute
     ...                                  %   the whole reference (MINEOS + idagrn6) once at the end of burn-in
     ...                                  %   from the mean model of all chains; 'none': keep step 1
+    ...                                  %   'lin_burnin': lin_updates-1 linearization updates, then the full
+    ...                                  %   'burnin' update after the last burn-in stage (kept as 'lin' if rejected)
     'lin_updates', 3, ...                % 'lin': number of linearization updates, evenly spaced over the burn-in
     ...                                  %   (tests: with 3 the states' dispersion change at the last one is ~0.01-0.1 % rms)
     'upd_frac', 0.2, ...                 % fraction of the burn-in (its end) averaged for the update

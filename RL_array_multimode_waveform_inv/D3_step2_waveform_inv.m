@@ -41,6 +41,12 @@
 %       and the linearization is updated after each (lin_update.m), so the
 %       kernels can follow the model as it moves away from the step-1
 %       reference; the sampling uses the last one.
+%   'lin_burnin': both: the burn-in in opt.lin_updates stages as 'lin',
+%       with a linearization update after every stage but the last, then
+%       the full update ('burnin') from the last stage, so the full
+%       reference is computed from a better-linearized mean model. If the
+%       full update is rejected (below), the run continues as 'lin' (step-1
+%       waveform reference, the last linearization update).
 %   'none': the reference of opt.prepfile (step 1) throughout.
 %   The update is kept only if the end-of-burn-in (T = 1) states of the
 %   chains fit the data at least as well with it on average (refupd<tag>.mat
@@ -81,7 +87,7 @@ setupf = ['setup' tag '.mat'];
 pt_ = strcmp(opt.sampler, 'pt');
 sample_ = strcmp(opt.nuisance, 'sample');
 if pt_ && sample_, error('opt.nuisance = ''sample'' is only available with the plain sampler'); end
-upd_ = any(strcmp(opt.update_ref, {'burnin', 'lin'}));
+upd_ = any(strcmp(opt.update_ref, {'burnin', 'lin', 'lin_burnin'}));
 linonly_ = strcmp(opt.update_ref, 'lin');
 nlu_ = max(1, round(optget(opt, 'lin_updates', 1)));   % linearization updates during the burn-in ('lin')
 if upd_ && sample_
@@ -198,10 +204,39 @@ elseif ~isempty(runs)
     % the last opt.upd_frac of the burn-in is saved (T = 1) for the update
     pt1 = pt; pt1.nit = pt.burn; pt1.jump_last = pt.burn;   % cycle-skip checks over the whole burn-in
     pt1.burn = pt.burn - max(pt.thin, pt.thin*round(opt.upd_frac*pt.burn/pt.thin));
+    % 'lin_burnin': the burn-in in opt.lin_updates stages as 'lin', a
+    % linearization update after each stage but the last, then the full
+    % update below (from the last stage, burnf)
+    lb_ = strcmp(opt.update_ref, 'lin_burnin') && nlu_ > 1;
+    cfg1 = cfg; Uall = {}; sd1 = 2000;
+    stgf = @(i, k) sprintf('chain%s_%02d_burn%d.mat', tag, i, k);
+    if lb_
+        nk = diff(round(linspace(0, pt.burn, nlu_ + 1)));    % stage lengths
+        for k = 1:nlu_ - 1
+            ptk = pt; ptk.nit = nk(k); ptk.jump_last = nk(k);
+            ptk.burn = nk(k) - max(pt.thin, pt.thin*round(opt.upd_frac*nk(k)/pt.thin));
+            parfor (q = 1:numel(runs), parw_)
+                ic = runs(q);
+                if exist(chainf(ic), 'file') == 2 || exist(burnf(ic), 'file') == 2 || exist(stgf(ic, k), 'file') == 2, continue; end
+                if k == 1, S0 = {}; else, B = load(stgf(ic, k - 1)); S0 = B.Sf; end
+                [sv1, ~, info1, Sf] = run_pt_LR(rec, cfg1, mc, Tdisp, fb, nm, zplot, 2000 + 100*(k-1) + ic, lin0, ...
+                    setfield(ptk, 'ckpt', ckf(ic, sprintf('stage%d', k))), ic, S0);
+                save_burn(stgf(ic, k), sv1, info1, Sf); rmck(ckf(ic, sprintf('stage%d', k)));
+            end
+            Uall{k} = lin_update(arrayfun(@(i) stgf(i, k), 1:mc.nchains, 'UniformOutput', false), ...
+                sprintf('refupd%s_%d.mat', tag, k), sprintf('%s_lin%s_%d', opt.refid, tag, k), ...
+                sprintf('prep%s_lin%d.mat', tag, k), cfg1, cfg, rec, opt, mc, zplot, Tdisp, fb, nm, lin0, Ltrue);
+            Pu = load(Uall{k}.prepfile); cfg1 = apply_linearization(cfg, Pu.P); clear Pu
+        end
+        pt1.nit = nk(end); pt1.jump_last = nk(end); sd1 = 2000 + 100*(nlu_ - 1);
+        pt1.burn = nk(end) - max(pt.thin, pt.thin*round(opt.upd_frac*nk(end)/pt.thin));
+        fprintf('lin_burnin: %d linearization updates, then the full reference update after the last burn-in stage\n', nlu_ - 1);
+    end
     parfor (q = 1:numel(runs), parw_)
         ic = runs(q);
         if exist(chainf(ic), 'file') == 2 || exist(burnf(ic), 'file') == 2, continue; end
-        [sv1, ~, info1, Sf] = run_pt_LR(rec, cfg, mc, Tdisp, fb, nm, zplot, 2000 + ic, lin0, setfield(pt1, 'ckpt', ckf(ic, 'burn')), ic);
+        S0 = {}; if lb_, B = load(stgf(ic, nlu_ - 1)); S0 = B.Sf; end
+        [sv1, ~, info1, Sf] = run_pt_LR(rec, cfg1, mc, Tdisp, fb, nm, zplot, sd1 + ic, lin0, setfield(pt1, 'ckpt', ckf(ic, 'burn')), ic, S0);
         save_burn(burnf(ic), sv1, info1, Sf); rmck(ckf(ic, 'burn'));
     end
     % ---------- reference update: once, by one process ----------
@@ -279,7 +314,13 @@ elseif ~isempty(runs)
             end
             U.dL = dL; U.reverted = mean(dL) < 0;
             fprintf('reference update: logL change of the end-of-burn-in states %s (mean %.1f)\n', mat2str(round(dL')), mean(dL));
-            if U.reverted
+            if U.reverted && lb_
+                % 'lin_burnin': keep the waveform reference and the last linearization update
+                U.prepfile = sprintf('prep%s_lin%d.mat', tag, nlu_ - 1); U.refid = 'full update rejected';
+                U.mode = 'lin'; U.full_rejected = true; U.reverted = false;
+                U.lin0 = lin0; U.Ltrue = Ltrue;
+                fprintf('reference update REJECTED (the states fit worse): keeping the step-1 waveform reference with the linearization of %s\n', U.prepfile);
+            elseif U.reverted
                 fprintf('reference update REJECTED (the states fit worse): keeping the reference of %s\n', ...
                     ifempty_(opt.ref_prep, opt.prepfile));
                 U.prepfile = ifempty_(opt.ref_prep, opt.prepfile); U.refid = 'not updated';
@@ -289,6 +330,7 @@ elseif ~isempty(runs)
                 if any(isfinite(Ctrue_f{1}(:))), U.Ltrue = fit_nuisance_LR(rec_u, Ctrue_f, sig_true, rho_emp, cfg_u, mc, nm); end
                 fprintf('logL of the true structure with the updated reference: %.1f (was %.1f)\n', U.Ltrue, Ltrue);
             end
+            if lb_, U.stages = cellfun(@(x) rmfield(x, 'lin0'), Uall, 'UniformOutput', false); end
             tmpf = tmp_name('refupd'); save(tmpf, 'U'); movefile(tmpf, updf);
             rmdir(lockd); clear Pu rec_u cfg_u Cu_f B
         else
@@ -323,6 +365,12 @@ elseif ~isempty(runs)
         sv.L = [B.sv1.L; sv.L];                   % full trace (burn-in: old reference)
         info.Ltrace = [B.info1.Ltrace; info.Ltrace];
         info.swap = info.swap + B.info1.swap;
+        if lb_                                    % ('lin_burnin': the earlier burn-in stages too)
+            for k = nlu_ - 1:-1:1
+                Bk = load(stgf(ic, k));
+                sv.L = [Bk.sv1.L; sv.L]; info.Ltrace = [Bk.info1.Ltrace; info.Ltrace]; info.swap = info.swap + Bk.info1.swap;
+            end
+        end
         info.ref_update = updf;
         save_pt(chainf(ic), sv, st, ic, info); rmck(ckf(ic, 'samp'));
     end
