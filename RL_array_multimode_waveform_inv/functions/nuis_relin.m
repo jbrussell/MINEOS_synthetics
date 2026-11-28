@@ -17,6 +17,9 @@ function [lr, L, G, xh] = nuis_relin(ev, Cf, lr, cfg, sig, rho, mc, nm, update)
 if nargin < 9, update = false; end
 K = size(cfg.Phi, 2); Ka = size(cfg.Psi, 2); nb = 2*nm*K;
 G = event_G_spec(ev, Cf, lr, cfg, sig(2*ev.wave-1:2*ev.wave), mc.sb);
+if isfield(cfg, 'LP') && ~isempty(cfg.LP)         % frequency continuation (apply_band_lp.m; ev.d already filtered)
+    G = lp_filter(G, ev.idx, cfg.N, size(cfg.xy, 1), cfg.LP);
+end
 [mu, sb2, it, ith] = spec_layout(lr, nm, K, Ka, mc.sb, mc.taup, mc.dthp);
 [L, xh] = event_loglike_ar(ev.d, G, ev.wt, ev.first, sig, rho, mu, sb2, rec_nlev(ev), rec_W(ev), rec_wld(ev));
 if update

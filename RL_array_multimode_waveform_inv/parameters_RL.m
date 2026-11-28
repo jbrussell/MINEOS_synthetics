@@ -172,6 +172,9 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   pt_start) with a second burn-in of pt_burn2 iterations
     'pt_restart_noise', false, ...       % restart: true = keep each temperature's burn-in noise sigma, rho
     'pt_burn2', [], ...                  % second burn-in after a restart ([] = pt_burn/2)
+    'fcont_burn', [], ...                % frequency continuation of the burn-in: low-pass period (s) of each burn-in
+    ...                                  %   stage (update_ref 'lin'/'lin_burnin', one per lin_updates stage), last 0 =
+    ...                                  %   full band, e.g. [40 25 0]; [] = off (full band throughout)
     'lin_updates', 3, ...                % 'lin': number of linearization updates, evenly spaced over the burn-in
     ...                                  %   (tests: with 3 the states' dispersion change at the last one is ~0.01-0.1 % rms)
     'upd_frac', 0.2, ...                 % fraction of the burn-in (its end) averaged for the update

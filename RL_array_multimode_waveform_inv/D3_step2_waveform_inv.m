@@ -48,6 +48,15 @@
 %       full update is rejected (below), the run continues as 'lin' (step-1
 %       waveform reference, the last linearization update).
 %   'none': the reference of opt.prepfile (step 1) throughout.
+% opt.fcont_burn ([] default): frequency continuation of the burn-in, one
+%   low-pass period (s) per burn-in stage of 'lin' / 'lin_burnin'
+%   (lin_updates stages), the last 0 (full band), e.g. [40 25 0]: in stage k
+%   the data and the operator G are low-passed at fcont_burn(k)
+%   (apply_band_lp.m, nuis_relin.m), long periods first, against the rough
+%   short-period likelihood; the noise sigma of the states is rescaled at
+%   every band change (band_sig_ratio.m). Sampling is on the full band.
+%   The logL changes reported by the linearization updates compare the
+%   stage's band with the full band (not meaningful while it is filtered).
 % opt.pt_restart ('' default): after an ACCEPTED full update ('burnin',
 %   'lin_burnin'), restart the PT states around the updated reference (the
 %   burn-in mean) instead of continuing from the burn-in states: 'ref',
@@ -99,6 +108,17 @@ if pt_ && sample_, error('opt.nuisance = ''sample'' is only available with the p
 upd_ = any(strcmp(opt.update_ref, {'burnin', 'lin', 'lin_burnin'}));
 linonly_ = strcmp(opt.update_ref, 'lin');
 nlu_ = max(1, round(optget(opt, 'lin_updates', 1)));   % linearization updates during the burn-in ('lin')
+% frequency continuation of the burn-in (opt.fcont_burn): one low-pass period per burn-in
+% stage ('lin' / 'lin_burnin' with lin_updates > 1), 0 = full band; the last stage full band
+fcb_ = optget(opt, 'fcont_burn', []); fcb_ = fcb_(:)';
+if ~isempty(fcb_)
+    if ~any(strcmp(opt.update_ref, {'lin', 'lin_burnin'})) || nlu_ < 2 || numel(fcb_) ~= nlu_ || fcb_(end) ~= 0
+        error('opt.fcont_burn needs update_ref ''lin'' or ''lin_burnin'' with lin_updates > 1, one period per stage (lin_updates = %d) and 0 (full band) last', nlu_);
+    end
+    fprintf('frequency continuation of the burn-in: low-pass periods per stage %s s (0 = full band)\n', mat2str(fcb_));
+else
+    fcb_ = zeros(1, nlu_);
+end
 if upd_ && sample_
     fprintf('note: no reference update with opt.nuisance = ''sample''\n'); upd_ = false;
 end
@@ -172,15 +192,18 @@ elseif linonly_ && nlu_ > 1 && ~isempty(runs)
     % chain continues from its own states with the new linearization
     stgf = @(i, k) sprintf('chain%s_%02d_burn%d.mat', tag, i, k);
     nk = diff(round(linspace(0, pt.burn, nlu_ + 1)));    % stage lengths
-    cfg_k = cfg; Uall = cell(1, nlu_);
+    cfg_k = cfg; Uall = cell(1, nlu_); rec_p = rec;
     for k = 1:nlu_
         ptk = pt; ptk.nit = nk(k); ptk.jump_last = nk(k);   % cycle-skip checks over the whole burn-in
         ptk.burn = nk(k) - max(pt.thin, pt.thin*round(opt.upd_frac*nk(k)/pt.thin));
+        [rec_b, cfg_b] = apply_band_lp(rec, cfg_k, fcb_(k));   % (opt.fcont_burn; full band: unchanged)
+        qs_ = band_sig_ratio(rec_p, rec_b); rec_p = rec_b;
         parfor (q = 1:numel(runs), parw_)
             ic = runs(q);
             if exist(chainf(ic), 'file') == 2 || exist(stgf(ic, k), 'file') == 2, continue; end
             if k == 1, S0 = {}; else, B = load(stgf(ic, k - 1)); S0 = B.Sf; end
-            [sv1, ~, info1, Sf] = run_pt_LR(rec, cfg_k, mc, Tdisp, fb, nm, zplot, 2000 + 100*(k-1) + ic, lin0, ...
+            for j = 1:numel(S0), S0{j}.sig = S0{j}.sig .* qs_; end   % (band change: noise level rescaled)
+            [sv1, ~, info1, Sf] = run_pt_LR(rec_b, cfg_b, mc, Tdisp, fb, nm, zplot, 2000 + 100*(k-1) + ic, lin0, ...
                 setfield(ptk, 'ckpt', ckf(ic, sprintf('stage%d', k))), ic, S0);
             save_burn(stgf(ic, k), sv1, info1, Sf); rmck(ckf(ic, sprintf('stage%d', k)));
         end
@@ -197,7 +220,7 @@ elseif linonly_ && nlu_ > 1 && ~isempty(runs)
     parfor (q = 1:numel(runs), parw_)
         ic = runs(q);
         if exist(chainf(ic), 'file') == 2, continue; end
-        B = load(stgf(ic, nlu_)); S0 = B.Sf;
+        B = load(stgf(ic, nlu_)); S0 = B.Sf;     % (last stage: full band)
         [sv, st, info] = run_pt_LR(rec, cfg_k, mc, Tdisp, fb, nm, zplot, 3000 + ic, lin0, setfield(pt2, 'ckpt', ckf(ic, 'samp')), ic, S0);
         Lb = []; Lt = []; sw = 0;
         for k = 1:nlu_                                % full trace: all burn-in stages
@@ -217,18 +240,22 @@ elseif ~isempty(runs)
     % linearization update after each stage but the last, then the full
     % update below (from the last stage, burnf)
     lb_ = strcmp(opt.update_ref, 'lin_burnin') && nlu_ > 1;
-    cfg1 = cfg; Uall = {}; sd1 = 2000;
+    cfg1 = cfg; Uall = {}; sd1 = 2000; qs1_ = ones(1, 4);
     stgf = @(i, k) sprintf('chain%s_%02d_burn%d.mat', tag, i, k);
     if lb_
         nk = diff(round(linspace(0, pt.burn, nlu_ + 1)));    % stage lengths
+        rec_p = rec;
         for k = 1:nlu_ - 1
             ptk = pt; ptk.nit = nk(k); ptk.jump_last = nk(k);
             ptk.burn = nk(k) - max(pt.thin, pt.thin*round(opt.upd_frac*nk(k)/pt.thin));
+            [rec_b, cfg_b] = apply_band_lp(rec, cfg1, fcb_(k));   % (opt.fcont_burn)
+            qs_ = band_sig_ratio(rec_p, rec_b); rec_p = rec_b;
             parfor (q = 1:numel(runs), parw_)
                 ic = runs(q);
                 if exist(chainf(ic), 'file') == 2 || exist(burnf(ic), 'file') == 2 || exist(stgf(ic, k), 'file') == 2, continue; end
                 if k == 1, S0 = {}; else, B = load(stgf(ic, k - 1)); S0 = B.Sf; end
-                [sv1, ~, info1, Sf] = run_pt_LR(rec, cfg1, mc, Tdisp, fb, nm, zplot, 2000 + 100*(k-1) + ic, lin0, ...
+                for j = 1:numel(S0), S0{j}.sig = S0{j}.sig .* qs_; end
+                [sv1, ~, info1, Sf] = run_pt_LR(rec_b, cfg_b, mc, Tdisp, fb, nm, zplot, 2000 + 100*(k-1) + ic, lin0, ...
                     setfield(ptk, 'ckpt', ckf(ic, sprintf('stage%d', k))), ic, S0);
                 save_burn(stgf(ic, k), sv1, info1, Sf); rmck(ckf(ic, sprintf('stage%d', k)));
             end
@@ -240,11 +267,12 @@ elseif ~isempty(runs)
         pt1.nit = nk(end); pt1.jump_last = nk(end); sd1 = 2000 + 100*(nlu_ - 1);
         pt1.burn = nk(end) - max(pt.thin, pt.thin*round(opt.upd_frac*nk(end)/pt.thin));
         fprintf('lin_burnin: %d linearization updates, then the full reference update after the last burn-in stage\n', nlu_ - 1);
+        qs1_ = band_sig_ratio(rec_p, rec);            % (last stage on the full band)
     end
     parfor (q = 1:numel(runs), parw_)
         ic = runs(q);
         if exist(chainf(ic), 'file') == 2 || exist(burnf(ic), 'file') == 2, continue; end
-        S0 = {}; if lb_, B = load(stgf(ic, nlu_ - 1)); S0 = B.Sf; end
+        S0 = {}; if lb_, B = load(stgf(ic, nlu_ - 1)); S0 = B.Sf; for j = 1:numel(S0), S0{j}.sig = S0{j}.sig .* qs1_; end, end
         [sv1, ~, info1, Sf] = run_pt_LR(rec, cfg1, mc, Tdisp, fb, nm, zplot, sd1 + ic, lin0, setfield(pt1, 'ckpt', ckf(ic, 'burn')), ic, S0);
         save_burn(burnf(ic), sv1, info1, Sf); rmck(ckf(ic, 'burn'));
     end
