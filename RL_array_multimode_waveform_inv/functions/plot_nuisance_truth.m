@@ -130,8 +130,8 @@ for q = 1:numel(sets)
             for j = r(:)', plot(X(j, n)*[1 1], [L(j, n) U(j, n)], '-', 'color', 0.4 + 0.6*mcol(n,:)); end
             if strcmp(sets{q}{1}, 'tau'), sk = kpost(r, n) ~= 0; else, sk = false(size(r(:))); end
             h = plot(X(r(~sk), n), Y(r(~sk), n), mk(wv), 'color', mcol(n,:), 'markerfacecolor', mcol(n,:), 'markersize', 5);
-            if any(sk), plot(X(r(sk), n), Y(r(sk), n), mk(wv), 'color', mcol(n,:), 'markersize', 8, 'linewidth', 1.5); end
-            if wv == 1, hh(n) = h; end
+            if any(sk), h2 = plot(X(r(sk), n), Y(r(sk), n), mk(wv), 'color', mcol(n,:), 'markersize', 8, 'linewidth', 1.5); if isempty(h), h = h2; end, end
+            if wv == 1 && ~isempty(h), hh(n) = h(1); end   % (h empty when all records are cycle-shifted)
             plot(X(r, n), F(r, n), 'x', 'color', [0.45 0.45 0.45], 'markersize', 6);
         end
     end

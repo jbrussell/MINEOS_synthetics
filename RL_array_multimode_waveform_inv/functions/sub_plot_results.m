@@ -397,6 +397,7 @@ if any(isfinite(CtrueL(:)))          % (real data: no true model)
         clear T_ tf_ dth_tr_ Ctrue_f_ ntxt_ fid_ e_
     catch err_
         fprintf('nuisance truth figure not made: %s\n', err_.message);
+        if ~isempty(err_.stack), fprintf('  at %s line %d\n', err_.stack(1).name, err_.stack(1).line); end
     end
 end
 
