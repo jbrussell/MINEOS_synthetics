@@ -1,0 +1,24 @@
+Love fundamental at 16 s vs truth (%) / Love 1 / Rayleigh 0 at the longest period:
+  truth    L0  +0.00  L1  +0.00  R0(114 s)  +0.00
+  2j_E1    L0  +0.20  L1  -0.13  R0(114 s)  -0.65
+  2j_E2    L0  +1.53  L1  -0.98  R0(114 s)  -0.67
+  2j_E3    L0  +0.79  L1  -0.23  R0(114 s)  -0.62
+  2j_E4    L0  +0.80  L1  -0.57  R0(114 s)  +0.06
+  2k_E1    L0  +0.85  L1  -0.38  R0(114 s)  -0.71
+  2k_E2    L0  +0.67  L1  -0.38  R0(114 s)  -0.39
+  2k_E3    L0  +1.12  L1  -0.16  R0(114 s)  +0.20
+  2k_E4    L0  +0.32  L1  -0.62  R0(114 s)  -0.22
+truth    -> 2j_E1    |  0s: L(1)-L(0)    -76.4  max at t= 0.5  barrier   -33.0 | 40s: L(1)-L(0)   -113.1  max at t= 0.0  barrier    23.0 | 30s: L(1)-L(0)   -163.4  max at t= 0.2  barrier    35.3   (36 s)
+truth    -> 2j_E2    |  0s: L(1)-L(0)  -1935.0  max at t= 0.3  barrier   495.7 | 40s: L(1)-L(0)   -487.9  max at t= 0.0  barrier    96.1 | 30s: L(1)-L(0)   -598.7  max at t= 0.1  barrier   121.2   (72 s)
+truth    -> 2j_E3    |  0s: L(1)-L(0)   -327.1  max at t= 0.3  barrier   137.7 | 40s: L(1)-L(0)   -121.2  max at t= 0.0  barrier    23.5 | 30s: L(1)-L(0)   -178.5  max at t= 0.1  barrier    38.4   (114 s)
+truth    -> 2j_E4    |  0s: L(1)-L(0)   -166.7  max at t= 0.4  barrier    77.4 | 40s: L(1)-L(0)    -91.0  max at t=-0.1  barrier    16.3 | 30s: L(1)-L(0)   -130.7  max at t= 0.2  barrier    26.7   (149 s)
+truth    -> 2k_E1    |  0s: L(1)-L(0)   -235.2  max at t= 0.4  barrier    87.8 | 40s: L(1)-L(0)   -228.4  max at t= 0.0  barrier    44.6 | 30s: L(1)-L(0)   -309.1  max at t= 0.2  barrier    64.3   (182 s)
+truth    -> 2k_E2    |  0s: L(1)-L(0)    -29.1  max at t= 0.5  barrier    44.4 | 40s: L(1)-L(0)    -79.6  max at t= 0.0  barrier    16.0 | 30s: L(1)-L(0)    -81.5  max at t= 0.2  barrier    20.6   (225 s)
+truth    -> 2k_E3    |  0s: L(1)-L(0)    104.7  max at t= 0.7  barrier    17.6 | 40s: L(1)-L(0)    -78.9  max at t= 0.0  barrier    14.8 | 30s: L(1)-L(0)   -124.2  max at t= 0.0  barrier    25.2   (267 s)
+truth    -> 2k_E4    |  0s: L(1)-L(0)   -627.9  max at t=-0.1  barrier   196.3 | 40s: L(1)-L(0)    -39.7  max at t=-0.1  barrier     7.5 | 30s: L(1)-L(0)    -45.7  max at t= 0.2  barrier    11.4   (308 s)
+2k_E1    -> 2k_E2    |  0s: L(1)-L(0)    206.1  max at t= 1.2  barrier    22.9 | 40s: L(1)-L(0)    148.8  max at t= 1.2  barrier    19.5 | 30s: L(1)-L(0)    227.6  max at t= 1.2  barrier    32.4   (341 s)
+2k_E1    -> 2k_E3    |  0s: L(1)-L(0)    339.9  max at t= 0.7  barrier   113.0 | 40s: L(1)-L(0)    149.5  max at t= 0.7  barrier    56.7 | 30s: L(1)-L(0)    184.9  max at t= 0.6  barrier    81.3   (373 s)
+2k_E1    -> 2k_E4    |  0s: L(1)-L(0)   -392.6  max at t= 0.2  barrier   116.6 | 40s: L(1)-L(0)    188.7  max at t= 1.0  barrier    37.7 | 30s: L(1)-L(0)    263.4  max at t= 0.9  barrier    53.2   (411 s)
+2k_E2    -> 2k_E3    |  0s: L(1)-L(0)    133.8  max at t= 0.6  barrier    54.0 | 40s: L(1)-L(0)      0.7  max at t= 0.5  barrier    24.0 | 30s: L(1)-L(0)    -42.7  max at t= 0.4  barrier    34.8   (452 s)
+2k_E2    -> 2k_E4    |  0s: L(1)-L(0)   -598.7  max at t= 0.4  barrier   154.2 | 40s: L(1)-L(0)     39.9  max at t= 0.7  barrier    14.5 | 30s: L(1)-L(0)     35.8  max at t= 0.6  barrier    17.2   (493 s)
+2k_E3    -> 2k_E4    |  0s: L(1)-L(0)   -732.6  max at t= 0.1  barrier   219.8 | 40s: L(1)-L(0)     39.2  max at t= 0.6  barrier    16.9 | 30s: L(1)-L(0)     78.5  max at t= 0.7  barrier    23.2   (525 s)

@@ -82,6 +82,7 @@ for fo = [1 fid]
         if isfield(infc{1}, 'restart')
             fprintf(fo, '  PT states restarted around the updated reference (pt_restart ''%s''), second burn-in %d iterations\n', ...
                 infc{1}.restart.mode, infc{1}.restart.burn2);
+            if isfield(infc{1}.restart, 'noise') && infc{1}.restart.noise, fprintf(fo, '  (restart kept the burn-in noise sigma, rho)\n'); end
         end
     elseif ~isempty(upd)
         fprintf(fo, 'reference update at the end of burn-in REJECTED (end-of-burn-in states fit worse, dL = %s): reference not updated\n', ...

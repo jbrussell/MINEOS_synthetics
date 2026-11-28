@@ -30,6 +30,8 @@ function [sv, st, info, S] = run_pt_LR(rec, cfg, mc, Tdisp, fb, nm, zplot, seed,
 %        at the reference, the others prior draws; 'refT1_TNjitter' T = 1 at the
 %        reference, the others at the reference with its control-point values
 %        perturbed (N(0, mc.pt_jitter), [Vsv km/s, xi], default [0.05 0.02])
+% mc.start_sig, mc.start_rho : OPTIONAL [K x 4] start noise parameters of the
+%        temperatures for these starts (default: data std and 0.5)
 % S0   : OPTIONAL {K} initial states (fields m, sig, rho and, optionally,
 %        lin: {nrec} linearization points), e.g. the final states S of an
 %        earlier call (continuation after a reference update); default:
@@ -97,6 +99,9 @@ for k = 1:K
             nl_ = rec_nlev(rec(r1_)); if isempty(nl_), nl_ = 1; end
             s.sig(2*wv-1:2*wv) = std(rec(r1_).d ./ nl_); end
         s.rho = 0.5*ones(1, 4);
+        if isfield(mc, 'start_sig') && size(mc.start_sig, 1) >= k   % (D3 pt_restart_noise: noise of the burn-in states)
+            s.sig = mc.start_sig(k, :); s.rho = mc.start_rho(k, :);
+        end
         s.lin = lin0;
     end
     s.G = cell(nrec, 1); s.Le = zeros(nrec, 1); s.xh = cell(nrec, 1);

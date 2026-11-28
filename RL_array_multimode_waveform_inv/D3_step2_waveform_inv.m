@@ -54,7 +54,9 @@
 %   'refT1_TNrandom' or 'refT1_TNjitter' (as opt.pt_start; cfg.startp holds
 %   the start model, the priors keep the step-1 cfg.refp), followed by a
 %   second burn-in of opt.pt_burn2 iterations (default pt_burn/2) before
-%   the pt_nit - pt_burn sampling iterations.
+%   the pt_nit - pt_burn sampling iterations. opt.pt_restart_noise = true:
+%   the restarted temperatures keep the noise sigma, rho of the burn-in
+%   states (default false: data std and 0.5, as a fresh start).
 %   The update is kept only if the end-of-burn-in (T = 1) states of the
 %   chains fit the data at least as well with it on average (refupd<tag>.mat
 %   records the log-likelihood changes dL and whether it was reverted).
@@ -373,7 +375,14 @@ elseif ~isempty(runs)
     parfor (q = 1:numel(runs), parw_)
         ic = runs(q);
         if exist(chainf(ic), 'file') == 2, continue; end
-        B = load(burnf(ic)); S0 = B.Sf; if rst_, S0 = {}; end   % (restart: new start states)
+        B = load(burnf(ic)); S0 = B.Sf; mcq = mc2;
+        if rst_                                   % (restart: new start states)
+            if optget(opt, 'pt_restart_noise', false)   % keep each temperature's burn-in sigma, rho
+                mcq.start_sig = cell2mat(cellfun(@(s) s.sig(:)', S0(:), 'UniformOutput', false));
+                mcq.start_rho = cell2mat(cellfun(@(s) s.rho(:)', S0(:), 'UniformOutput', false));
+            end
+            S0 = {};
+        end
         for k = 1:numel(S0)                       % linearization points at the new reference
             [sk, okk] = lr_common('disp', struct(), S0{k}.m, cfg_u, Tdisp, fb, nm, 'both');
             if ~okk, error('state %d of chain %d has no valid dispersion with the new reference', k, ic); end
@@ -381,7 +390,7 @@ elseif ~isempty(runs)
                 S0{k}.lin = spec_refine(U.lin0, rec_u, sk.Cf, S0{k}.sig, S0{k}.rho, cfg_u, mc, nm, opt.upd_ngn);
             end
         end
-        [sv, st, info] = run_pt_LR(rec_u, cfg_u, mc2, Tdisp, fb, nm, zplot, 3000 + 500*rst_ + ic, U.lin0, setfield(pt2, 'ckpt', ckf(ic, 'samp')), ic, S0);
+        [sv, st, info] = run_pt_LR(rec_u, cfg_u, mcq, Tdisp, fb, nm, zplot, 3000 + 500*rst_ + ic, U.lin0, setfield(pt2, 'ckpt', ckf(ic, 'samp')), ic, S0);
         sv.L = [B.sv1.L; sv.L];                   % full trace (burn-in: old reference)
         info.Ltrace = [B.info1.Ltrace; info.Ltrace];
         info.swap = info.swap + B.info1.swap;
@@ -392,7 +401,7 @@ elseif ~isempty(runs)
             end
         end
         info.ref_update = updf;
-        if rst_, info.restart = struct('mode', opt.pt_restart, 'burn2', pt2.burn); end
+        if rst_, info.restart = struct('mode', opt.pt_restart, 'burn2', pt2.burn, 'noise', optget(opt, 'pt_restart_noise', false)); end
         save_pt(chainf(ic), sv, st, ic, info); rmck(ckf(ic, 'samp'));
     end
 end

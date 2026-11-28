@@ -170,6 +170,7 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   the burn-in states; 'refT1_TNjitter' / 'ref' / 'refT1_TNrandom' restarts
     ...                                  %   the PT states around the updated reference (the burn-in mean, as
     ...                                  %   pt_start) with a second burn-in of pt_burn2 iterations
+    'pt_restart_noise', false, ...       % restart: true = keep each temperature's burn-in noise sigma, rho
     'pt_burn2', [], ...                  % second burn-in after a restart ([] = pt_burn/2)
     'lin_updates', 3, ...                % 'lin': number of linearization updates, evenly spaced over the burn-in
     ...                                  %   (tests: with 3 the states' dispersion change at the last one is ~0.01-0.1 % rms)
