@@ -223,10 +223,11 @@ if fig_close_mode, close(fig); end
 % posterior predicted waveforms (fig12_posterior_waveforms_event<e>.png) and
 % their spread relative to the median prediction, with the data residual
 % (fig12b_posterior_waveform_spread_event<e>.png): events and stations of fig4
+evp_ = unique([rec.event]);                 % events with records (some may be excluded)
 try
     pk_ = [1 6 11 16]; pk_ = pk_(pk_ <= numel(sta));
     figs_ = plot_posterior_waveforms(rec, cfg, mc, svc, Tdisp, fb, nm, sta, ...
-        unique([1 min(8, max([rec.event]))]), pk_, outdir, tag);
+        unique(evp_([1 min(8, end)])), pk_, outdir, tag);
     if fig_close_mode, close(figs_); end
     clear figs_ pk_
 catch err_
@@ -308,7 +309,7 @@ save_figure(fig, fullfile(outdir, 'fig3_dispersion_fits.png'), 130);
 % of chain/ensemble 1 (structure, posterior-mean tau_n(w) and dth_n(w) of
 % the last samples, and the best-fitting B_n(w)). All processed like the data (band-pass, record normalization).
 pick = [1 6 11 16];
-for e0 = unique([1 min(8, max([rec.event]))])
+for e0 = unique(evp_([1 min(8, end)]))
     fig = numbered_figure(1040 + e0, 'position', [50 50 1500 950]);
     for wv = 1:2
         r = find([rec.event]' == e0 & wave == wv);
@@ -353,6 +354,7 @@ for e0 = unique([1 min(8, max([rec.event]))])
             end
         end
     end
+    if isempty(findobj(fig, 'type', 'axes')), close(fig); continue; end   % no records of this event drawn
     save_figure(fig, fullfile(outdir, sprintf('fig4_waveform_fits_event%d.png', e0)), 130);
 end
 
@@ -430,7 +432,7 @@ try
             end
         end
     end
-    ev_ = unique([1 min(8, max([rec.event]))]);
+    ev_ = unique(evp_([1 min(8, end)]));
     figs_ = plot_posterior_B(rec, cfg, mc, svc, Tdisp, fb, nm, ev_, outdir, tag, linc_);
     figs_(end+1) = plot_posterior_dth(rec, cfg, svc, nm, ev_, outdir, tag, linc_, dtt_);
     if fig_close_mode, close(figs_); end
