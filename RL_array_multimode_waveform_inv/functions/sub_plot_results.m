@@ -216,9 +216,9 @@ Psum = write_posterior_summary(svc, zplot, cfg, mc, tru, refp, Tdisp, tag, ...
                                struct('trueL', CtrueL, 'trueR', CtrueR, 'refL', CrefL, 'refR', CrefR));
 fig = plot_posterior_pdf(Psum, fullfile(outdir, 'fig10_posterior_pdf.png'));
 if fig_close_mode, close(fig); end
-fig = plot_posterior_disp(Psum, fullfile(outdir, 'fig11_posterior_dispersion.png'));
+fig = plot_posterior_disp(Psum, fullfile(outdir, 'fig11_posterior_dispersion.png'), [], [], cfg.fc);
 if fig_close_mode, close(fig); end
-fig = plot_posterior_disp(Psum, fullfile(outdir, 'fig11b_posterior_dispersion_abs.png'), [], 'absolute');
+fig = plot_posterior_disp(Psum, fullfile(outdir, 'fig11b_posterior_dispersion_abs.png'), [], 'absolute', cfg.fc);
 if fig_close_mode, close(fig); end
 % posterior predicted waveforms (fig12_posterior_waveforms_event<e>.png) and
 % their spread relative to the median prediction, with the data residual

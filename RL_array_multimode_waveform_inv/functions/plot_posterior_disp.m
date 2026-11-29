@@ -1,5 +1,5 @@
-function fig = plot_posterior_disp(P, outfile, nfine, mode)
-% fig = plot_posterior_disp(P, outfile, nfine, mode)
+function fig = plot_posterior_disp(P, outfile, nfine, mode, fc)
+% fig = plot_posterior_disp(P, outfile, nfine, mode, fc)
 %
 % Posterior probability fields of the Love (top row) and Rayleigh (bottom
 % row) phase velocities of every mode branch (columns), in the style of the
@@ -18,10 +18,16 @@ function fig = plot_posterior_disp(P, outfile, nfine, mode)
 % smoothed by a Gaussian of 1.5 bins, is normalized to its maximum. Lines:
 % 68 % and 95 % intervals, mean, median, true dispersion (synthetic tests)
 % and the reference; dots: the periods of the dispersion grid.
+% fc (optional; opt.fc / cfg.fc, one band or [Love; Rayleigh], Hz): periods
+% outside each wave type's waveform band (1/f4 .. 1/f1, where its band-pass
+% taper is zero) are shaded grey with the probability field faded: there the
+% dispersion is a prediction of the sampled structure, not fitted to data;
+% dotted lines mark the edges of the full-weight band (1/f3 .. 1/f2).
 % Called by sub_plot_results.m (fig11_posterior_dispersion.png, anomaly;
 % fig11b_posterior_dispersion_abs.png, absolute).
 if nargin < 3 || isempty(nfine), nfine = 80; end
 if nargin < 4 || isempty(mode), mode = 'anomaly'; end
+if nargin < 5, fc = []; end
 abs_ = strcmpi(mode, 'absolute');
 wl = 'LR'; wn = {'Love', 'Rayleigh'};
 T = P.disp.T(:);
@@ -65,7 +71,27 @@ for wv = 1:2
         H = H ./ max(max(H, [], 1), eps);
         Tf = exp(lf);
         % imagesc needs a uniform x axis: draw in log10(T), label in seconds
+        % outside this wave type's band (no waveform data): fade the field
+        if ~isempty(fc)
+            fw = wave_band(fc, wv); out_ = Tf < 1/fw(4)*(1 - 1e-6) | Tf > 1/fw(1)*(1 + 1e-6);
+            H(:, out_) = 0.25*H(:, out_);
+        end
         imagesc(log10(Tf), bins, H); colormap(ax, cm); caxis([0 1]); set(gca, 'ydir', 'normal');
+        if ~isempty(fc)
+            xe = log10(Tn([1 end]))' + [-0.01 0.01];
+            for se = [xe(1) log10(1/fw(4)); log10(1/fw(1)) xe(2)]'
+                if se(2) > se(1)
+                    patch(se([1 2 2 1]), [lo lo hi hi], [0.55 0.55 0.55], 'edgecolor', 'none', 'facealpha', 0.35);
+                end
+            end
+            for te = log10([1/fw(3) 1/fw(2)])
+                if te > xe(1) && te < xe(2), plot(te*[1 1], [lo hi], ':', 'color', [0.35 0.35 0.35], 'linewidth', 1); end
+            end
+            if log10(1/fw(1)) < xe(2) - 0.02
+                text(mean([max(log10(1/fw(1)), xe(1)) xe(2)]), hi - 0.04*(hi - lo), 'no data', ...
+                    'horizontalalignment', 'center', 'fontsize', 8, 'color', [0.25 0.25 0.25]);
+            end
+        end
         x = log10(Tn);
         h = []; l = {};
         h(end+1) = plot(x, Aref, '--', 'color', [0.6 0 0.7], 'linewidth', 1.3); l{end+1} = rlab;
