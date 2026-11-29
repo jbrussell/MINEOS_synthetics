@@ -1,0 +1,12 @@
+Case mineos (data: mineos dispersion of the true model, branches [0 1 2 3]), sig per period from _line2p x1 (branch 0, %: Love [0.3 0.3 0.3 0.2 0.2 0.1 0.1 0.1 0.2 0.2 0.2 0.2], Rayleigh [0.1 0 0 0 0 0.1 0.1 0.1 0.1 0.2 0.3 0.4]), 4 chains x 10000 it (2141 s); acceptance [0.12 0.14 0.15 0.16]
+   priors: xi U[0.85 1.15], xi_ref_sig 0 (hierarchical 1, range [0.005 0.2]), vsv_ref_sig -1, smooth_sig [0.0002 0.0002] (hierarchical 0)
+   sampled xi prior strength sigma_xi: median 0.041 [5-95%: 0.033-0.052]
+   final log L per chain [-209 -62 -90 -236] (0 = exact fit)
+   xi band averages: posterior mean [5-95%] | true | chain means
+     7- 60 km: 1.053 [1.019-1.073] | 1.077 | [1.054 1.064 1.068 1.026]
+    60-160 km: 1.049 [1.038-1.057] | 1.064 | [1.039 1.049 1.053 1.054]
+   160-250 km: 1.030 [1.007-1.055] | 1.001 | [1.035 1.026 1.009 1.049]
+   250-350 km: 1.013 [1.008-1.017] | 1.001 | [1.016 1.014 1.012 1.011]
+   vsv  truth in 5-95%:  88% | mean|err| 0.025
+   vsh  truth in 5-95%:  76% | mean|err| 0.040
+   xi   truth in 5-95%:  51% | mean|err| 0.019
