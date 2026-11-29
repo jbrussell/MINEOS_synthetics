@@ -153,6 +153,7 @@ function P = band_legendre(f, f1, fc, Kt)
 % Legendre polynomials in normalized log f on [f1, fc], constant above fc
 x = (log(min(f(:), fc)) - log(f1)) / (log(fc) - log(f1));
 xi = 2*x - 1;
-A = [ones(size(xi)), xi, 1.5*xi.^2 - 0.5, 2.5*xi.^3 - 1.5*xi];
+n = max(Kt, 2); A = ones(numel(xi), n); A(:, 2) = xi;   % Legendre recursion (any order)
+for k = 2:n-1, A(:, k+1) = ((2*k - 1)*xi.*A(:, k) - (k - 1)*A(:, k-1)) / k; end
 P = A(:, 1:Kt);
 end

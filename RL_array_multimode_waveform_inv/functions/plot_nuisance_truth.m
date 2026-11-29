@@ -112,7 +112,8 @@ ip = 0;
 sets = {};
 for a = 1:Kt, sets{end+1} = {'tau', a}; end %#ok<AGROW>
 for a = 1:Ka, sets{end+1} = {'dth', a}; end %#ok<AGROW>
-tnames = {'constant', 'linear', 'quadratic', 'cubic'};
+tnames = {'constant', 'linear', 'quadratic', 'cubic', 'quartic', 'quintic'};
+for a_ = numel(tnames)+1:20, tnames{a_} = sprintf('order-%d', a_ - 1); end
 for q = 1:numel(sets)
     ip = ip + 1; subplot(nrow, ncol, ip); hold on; box on;
     a = sets{q}{2};
