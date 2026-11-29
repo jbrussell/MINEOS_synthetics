@@ -59,6 +59,7 @@ if ~exist('opt', 'var'), opt = struct(); end
 og = @(f, d) optget(opt, f, d);
 rng(3);
 outdir = og('outdir', 'figs');
+xev_ = og('exclude_events', {}); if ischar(xev_), xev_ = {xev_}; end   % event ids not used
 if ~exist(outdir, 'dir'), mkdir(outdir); end
 
 %% ---- MCMC settings ----
@@ -249,6 +250,9 @@ for wv = waves_(:)'
     fprintf('%s ref. group vel: fund %.2f-%.2f, overtones %.2f-%.2f km/s\n', ...
         wname{wv}, min(U0), max(U0), min(Uov(:)), max(Uov(:)));
     for e = 1:nev
+        if any(strcmp(ev(e).id, xev_))
+            fprintf('%s %s: excluded (opt.exclude_events)\n', wname{wv}, ev(e).id); continue
+        end
         Dj = gc_dist_az(geoc_lat(lat), lon, geoc_lat(ev(e).lat)*ones(Nst,1), ev(e).lon*ones(Nst,1)) * 6371*pi/180;
         if aswms_                                   % data of the ASWMS-Q event file
             Dd = read_event_data(opt, ev(e), sta, comps_{wv}, P.t);
