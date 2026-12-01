@@ -15,5 +15,16 @@ Results (line2p10):
 - shallow xi also goes with the Love velocity at 16 s (-0.60 between ensembles, -0.43 within), and so
   it does in line2g10 with tau fixed (-0.77): the xi / Love-velocity trade-off is there in both, tau
   freedom adds a second, separate one (tau vs Love c within ensembles: -0.04).
-- open: lower shallow Vsh goes with a FASTER linearized Love c at 16 s, which the Vsh kernels alone do
-  not explain (crust fixed); not tracked down yet.
+- why lower shallow Vsh goes with a FASTER Love "fundamental" at 16 s (love_decomp.m, plot_love_kern.m,
+  love_kernels_line2p10.png): the true model has a fast lid (Vsh 4.84 km/s to ~63 km) over a strong
+  low-velocity zone (~4.3 km/s, ~65-160 km). At 16-30 s the slowest Love branch (branch 0, labelled the
+  fundamental) is the wave trapped in the LVZ: its Vsh kernel peaks at ~130 km, centroid ~110 km, only
+  21-30 % of it above 60 km (final linearization). The lid-guided wave is branch 1 (kernel peak ~12 km,
+  55 % above 60 km at 16 s). Decomposing the linearized branch-0 change at 16 s (ensemble mean - true):
+  7-60 km Vsh contributes -0.5 to -0.9 %, 100-400 km Vsh +0.4 to +1.5 % (the ensembles have Vsh 1-3 %
+  too fast at 120-200 km), Vsv/rho/Vp under 0.02 %. So the ensembles trade a slower lid against a faster
+  LVZ; the faster branch-0 velocity comes from the LVZ, not the lid.
+- the linearization error of the true model (branch 0, 16 s: +0.74 %) fits this: the LVZ-trapped mode's
+  kernel depends strongly on the lid/LVZ contrast, which the smoothed (mean) reference does not have;
+  the 16 s kernel above 15 km went 0.012 -> 0.040 and at 100-150 km 0.443 -> 0.367 between the step-1
+  and the updated reference.
