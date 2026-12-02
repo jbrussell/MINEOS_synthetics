@@ -47,9 +47,9 @@ while exist(updf, 'file') ~= 2
                     [~, Lr] = nuis_relin(rec(r), sk.Cf{rec(r).wave}, s1.lin{r}, cfg_u, s1.sig, s1.rho, mc, nm, false);
                     Ln = Ln + Lr;
                 end
-                if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d)   % joint dispersion term (opt.s2_disp), as in Ltrace
+                if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d)   % joint dispersion term (s2d_setup.m), as in Ltrace
                     dl_ = 1; if isfield(s1, 'dl'), dl_ = s1.dl; end
-                    Ln = Ln + disp_loglike_s2(sk.CR, cfg_u, dl_);
+                    Ln = Ln + disp_loglike_s2(sk, cfg_u, dl_);
                 end
                 dC = 100*[(sk.CL - s0.CL)./s0.CL, (sk.CR - s0.CR)./s0.CR];
                 dC = dC(isfinite(dC)); dCmax(i) = max(abs(dC)); dCrms(i) = sqrt(mean(dC.^2));

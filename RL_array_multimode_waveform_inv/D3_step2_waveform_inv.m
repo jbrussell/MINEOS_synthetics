@@ -149,7 +149,7 @@ else
         Ltrue = fit_nuisance_LR(rec, Ctrue_f, sig_true, rho_emp, cfg, mc, nm);
         fprintf('logL of the true structure (fitted nuisance, sigma_true): %.1f\n', Ltrue);
         if isfield(cfg, 's2d') && ~isempty(cfg.s2d)          % joint dispersion term at the truth (error scale 1)
-            Ld_ = disp_loglike_s2(CtrueR, cfg, 1);
+            Ld_ = disp_loglike_s2(s2d_true_state(cfg, CtrueL, CtrueR), cfg, 1);
             Ltrue = Ltrue + Ld_;
             fprintf('  + joint dispersion term (opt.s2_disp) at the true dispersion: %.1f -> %.1f\n', Ld_, Ltrue);
         end
@@ -314,7 +314,7 @@ elseif ~isempty(runs)
                         end
                         if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d)   % joint dispersion term (opt.s2_disp), as in Ltrace
                             dl_ = 1; if isfield(s1, 'dl'), dl_ = s1.dl; end
-                            Ln = Ln + disp_loglike_s2(sk.CR, cfg_u, dl_);
+                            Ln = Ln + disp_loglike_s2(sk, cfg_u, dl_);
                         end
                         dC = 100*[(sk.CL - s1.CL)./s1.CL, (sk.CR - s1.CR)./s1.CR];
                         dC = dC(isfinite(dC)); dCmax(i) = max(abs(dC)); dCrms(i) = sqrt(mean(dC.^2));
@@ -352,7 +352,7 @@ elseif ~isempty(runs)
                     end
                     if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d)   % joint dispersion term (opt.s2_disp), as in Ltrace
                         dl_ = 1; if isfield(s1, 'dl'), dl_ = s1.dl; end
-                        Ln = Ln + disp_loglike_s2(sk.CR, cfg_u, dl_);
+                        Ln = Ln + disp_loglike_s2(sk, cfg_u, dl_);
                     end
                 end
                 dL(i) = Ln - B.info1.Ltrace(end, 1);
@@ -373,7 +373,7 @@ elseif ~isempty(runs)
             else
                 U.Ltrue = NaN;
                 if any(isfinite(Ctrue_f{1}(:))), U.Ltrue = fit_nuisance_LR(rec_u, Ctrue_f, sig_true, rho_emp, cfg_u, mc, nm); end
-                if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d), U.Ltrue = U.Ltrue + disp_loglike_s2(CtrueR, cfg_u, 1); end   % (as the setup's Ltrue)
+                if isfield(cfg_u, 's2d') && ~isempty(cfg_u.s2d), U.Ltrue = U.Ltrue + disp_loglike_s2(s2d_true_state(cfg_u, CtrueL, CtrueR), cfg_u, 1); end   % (as the setup's Ltrue)
                 fprintf('logL of the true structure with the updated reference: %.1f (was %.1f)\n', U.Ltrue, Ltrue);
             end
             if lb_, U.stages = cellfun(@(x) rmfield(x, 'lin0'), Uall, 'UniformOutput', false); end

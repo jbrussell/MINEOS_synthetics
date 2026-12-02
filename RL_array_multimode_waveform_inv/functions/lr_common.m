@@ -167,6 +167,12 @@ switch action
             [CL, CR, vsv, vsh, eta] = mineos_dispersion(m, cfg, 'both');
         end
         ok = all(isfinite(CL(cfg.need))) && all(isfinite(CR(cfg.need)));
+        if isfield(cfg, 's2d') && ~isempty(cfg.s2d)      % step-2 dispersion data sets (s2d_setup.m)
+            eta_ = []; if exist('eta', 'var'), eta_ = eta; end
+            Cx0 = {}; if isfield(S, 'Cx'), Cx0 = S.Cx; end
+            S.Cx = s2d_predict(cfg, CL, CR, vsv, vsh, eta_, which, Cx0);
+            ok = ok && all(cellfun(@(x) all(isfinite(x)), S.Cx));
+        end
         S.M = struct('vsv', vsv, 'vsh', vsh);
         if exist('eta', 'var'), S.M.eta = eta; end
         S.CL = CL; S.CR = CR; S.m = m;

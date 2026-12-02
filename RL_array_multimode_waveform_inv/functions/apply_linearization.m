@@ -25,4 +25,7 @@ if any(cfg.need(:) & ~need(:))
 end
 cfg.lin = lin;
 cfg.lin_card = P.card_ref;                  % card of the linearization (for reference)
+if isfield(cfg, 's2d') && ~isempty(cfg.s2d)   % own kernels of the step-2 dispersion data sets
+    cfg.s2d = s2d_install(cfg.s2d, cfg, P);
+end
 end

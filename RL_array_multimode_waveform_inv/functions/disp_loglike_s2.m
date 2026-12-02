@@ -1,23 +1,34 @@
-function L = disp_loglike_s2(CR, cfg, lam)
-% L = disp_loglike_s2(CR, cfg, lam)
+function [L, Lk] = disp_loglike_s2(S, cfg, lam)
+% [L, Lk] = disp_loglike_s2(S, cfg, lam)
 %
-% Log-likelihood of the fundamental-mode Rayleigh phase velocities measured
-% for step 1 (opt.s2_disp: the step-1 data of opt.s1_file inside the step-2
-% dispersion periods) for a step-2 state, added to the waveform
-% log-likelihood (joint dispersion + waveform inversion):
+% Log-likelihood of the step-2 dispersion data sets cfg.s2d (s2d_setup.m:
+% Love and/or Rayleigh phase velocities of any branch, inside or outside the
+% waveform band; opt.s2_disp, opt.s2_disp_sets) for a step-2 state, added
+% to the waveform log-likelihood (joint dispersion + waveform inversion):
 %
-%   L = w * sum_i [ -log(lam*sd_i) - 1/2 ((c_i(m) - cobs_i)/(lam*sd_i))^2 ]
+%   L = sum_k w_k sum_i [ -log(lam_g(k) sd_ki) - 1/2 ((c_ki(m) - cobs_ki)/(lam_g(k) sd_ki))^2 ]
 %
-% c_i(m): the state's branch-0 Rayleigh phase velocity CR(:, 1) (at
-% cfg.Tdisp, linearized MINEOS) interpolated (pchip in log period) to the
-% data periods cfg.s2d.T; sd_i the data errors (cfg.s2d.sd); lam the sampled
-% error scale (log-uniform hyperprior on cfg.s2d.lrange); w = cfg.s2d.w
-% (opt.s2_disp_weight, default 1; < 1 down-weights the dispersion, e.g. when
-% it is measured from the same seismograms as the waveforms).
-% Without cfg.s2d (opt.s2_disp false): L = 0.
-if ~isfield(cfg, 's2d') || isempty(cfg.s2d), L = 0; return; end
+% c_ki(m): the state's predictions S.Cx{k} (s2d_predict.m, lr_common
+% 'disp'); sd the data errors; lam [1 x ngroups] the sampled error scales
+% (one per group: cfg.s2d(k).group; log-uniform hyperprior on lrange);
+% w the weights (< 1 down-weights a set, e.g. measured from the same
+% seismograms as the waveforms). A scalar lam is used for every group.
+% S may also be a struct with CL, CR only (Cx computed by interpolation /
+% from ctrue is NOT possible for 'own' sets: use s2d_true_state.m).
+% Lk: per-set values. Without cfg.s2d: L = 0.
+L = 0; Lk = [];
+if ~isfield(cfg, 's2d') || isempty(cfg.s2d), return; end
 D = cfg.s2d;
-c = interp1(log(cfg.Tdisp(:)), CR(:, 1), log(D.T(:)), 'pchip');
-r = (c - D.c(:)) ./ (lam*D.sd(:));
-L = D.w * (-sum(log(lam*D.sd(:))) - 0.5*sum(r.^2));
+if ~isfield(S, 'Cx') || numel(S.Cx) < numel(D)
+    if any(strcmp({D.mode}, 'own')), error('disp_loglike_s2: S.Cx missing (own-kernel sets need s2d_predict / s2d_true_state)'); end
+    S.Cx = s2d_predict(cfg, S.CL, S.CR, [], [], [], 'both');
+end
+Lk = zeros(1, numel(D));
+for k = 1:numel(D)
+    g = min(D(k).group, numel(lam)); if isscalar(lam), g = 1; end
+    sd = lam(g) * D(k).sd(:);
+    r = (S.Cx{k}(:) - D(k).c(:)) ./ sd;
+    Lk(k) = D(k).w * (-sum(log(sd)) - 0.5*sum(r.^2));
+end
+L = sum(Lk);
 end

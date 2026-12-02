@@ -173,6 +173,24 @@ for fo = [1 fid]
             prctile_(xs, 5), prctile_(xs, 95), mean(tru.xi(ib)), mean(refp.xi(ib)));
     end
 end
+if isfield(cfg, 's2d') && ~isempty(cfg.s2d) && isfield(svc{1}, 's2c')   % step-2 dispersion data sets (s2d_setup.m)
+    X_ = cell2mat(cellfun(@(v) v.s2c, svc(:)', 'uniformoutput', false));
+    DL_ = cell2mat(cellfun(@(v) v.dl, svc(:), 'uniformoutput', false));
+    for fo = [1 fid]
+        fprintf(fo, 'dispersion data sets (joint term): posterior mean prediction - data, in data errors; true - data; error scale (median)\n');
+        i0_ = 0;
+        for k_ = 1:numel(cfg.s2d)
+            d_ = cfg.s2d(k_); n_ = numel(d_.T); ii_ = i0_ + (1:n_); i0_ = i0_ + n_;
+            pm_ = mean(X_(ii_, :), 2);
+            wn_ = {'Love', 'Rayleigh'};
+            fprintf(fo, '  %s (%s branch %d, %s kernels): T %s s\n', d_.name, wn_{d_.wave}, d_.branch, d_.mode, mat2str(d_.T(:)', 3));
+            fprintf(fo, '    data c %s km/s | posterior mean %s | true %s\n', mat2str(d_.c(:)', 4), mat2str(pm_', 4), mat2str(d_.ctrue(:)', 4));
+            fprintf(fo, '    (posterior mean - data)/sd %s | (true - data)/sd %s | posterior mean - true %s %% | error scale %.2f\n', ...
+                mat2str(round(((pm_ - d_.c(:))./d_.sd(:))'*10)/10), mat2str(round(((d_.ctrue(:) - d_.c(:))./d_.sd(:))'*10)/10), ...
+                mat2str(round(100*(pm_'./d_.ctrue(:)' - 1)*100)/100), median(DL_(:, min(d_.group, size(DL_, 2)))));
+        end
+    end
+end
 fclose(fid);
 
 %% 1) posteriors of Vsv, Vsh, xi

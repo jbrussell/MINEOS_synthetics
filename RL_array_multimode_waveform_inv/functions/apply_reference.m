@@ -29,6 +29,9 @@ cfg.need = isfinite(P.phv_ref_T) & isfinite(P.phv_ref_S);
 cfg.vbot = cfg.lin.vsv0(ib_); cfg.xbot = (cfg.lin.vsh0(ib_)/cfg.lin.vsv0(ib_))^2;
 cfg.ebot = cfg.lin.eta0(ib_);
 cfg.card_ref = P.card_ref;
+if isfield(cfg, 's2d') && ~isempty(cfg.s2d)   % own kernels of the step-2 dispersion data sets
+    cfg.s2d = s2d_install(cfg.s2d, cfg, P);
+end
 CrefL = P.phv_ref_T; CrefR = P.phv_ref_S;
 Cref_f = {disp_to_band(CrefL, Tdisp, fb), disp_to_band(CrefR, Tdisp, fb)};
 

@@ -31,6 +31,9 @@ for TY = 'TS'                                    % step-1 start synthetics for t
     f = ['u_start_' TY];
     if isfield(Pold, f), P.(f) = Pold.(f); end
 end
+if isfield(cfg, 's2d') && ~isempty(cfg.s2d)     % own kernels of the step-2 dispersion data sets
+    P.s2d_K = s2d_kernels_for_prep(cfg.s2d, P);
+end
 save(prepfile_new, 'P');
 end
 

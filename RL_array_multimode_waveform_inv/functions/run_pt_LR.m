@@ -47,9 +47,13 @@ jev = 0; if isfield(mc, 'jump_every') && ~isempty(mc.jump_every), jev = round(mc
 jlast = pt.burn; if isfield(pt, 'jump_last'), jlast = pt.jump_last; end
 info.jumps = zeros(0, 3);                         % [iteration, temperature index, accepted changes]
 lay = @(lr) spec_layout(lr, nm, Kb, Ka, mc.sb, mc.taup, mc.dthp);
-% joint dispersion term (cfg.s2d, opt.s2_disp): its log-likelihood is s.Le(nrec+1),
-% so every sum(s.Le) (acceptance, swaps, traces) includes it; s.dl = its error scale
+% joint dispersion term (cfg.s2d: dispersion data sets, s2d_setup.m): its
+% log-likelihood is s.Le(nrec+1), so every sum(s.Le) (acceptance, swaps, traces)
+% includes it; s.dl = its error scales [1 x ngroups] (one per set or group)
 dj = isfield(cfg, 's2d') && ~isempty(cfg.s2d);
+ngd = s2d_ngroups(cfg);
+dlfix = @(s) local_dl(s, ngd);
+nsdat = 0; if dj, nsdat = sum(arrayfun(@(d) numel(d.T), cfg.s2d)); end
 
 % ---------- independent prior draws for every temperature ----------
 if nargin < 12, S0 = {}; end
@@ -108,7 +112,7 @@ for k = 1:K
     for r = 1:nrec
         [~, s.Le(r), s.G{r}, s.xh{r}] = nuis_relin(rec(r), s.Cf{wave(r)}, s.lin{r}, cfg, s.sig, s.rho, mc, nm);
     end
-    if dj, if ~isfield(s, 'dl'), s.dl = 1; end, s.Le(nrec + 1) = disp_loglike_s2(s.CR, cfg, s.dl); end
+    if dj, s = dlfix(s); s.Le(nrec + 1) = disp_loglike_s2(s, cfg, s.dl); end
     S{k} = s;
 end
 st0 = rmfield(S{1}, {'M', 'G', 'Le', 'lin', 'xh'}); st0.prof = lr_common('profiles', S{1}, zplot, cfg);
@@ -117,7 +121,7 @@ nsave = floor((pt.nit - pt.burn)/pt.thin);
 sv.st0 = st0;
 sv.vsv = zeros(numel(zplot), nsave); sv.vsh = sv.vsv; sv.xi = sv.vsv; sv.eta = sv.vsv;
 sv.CL = zeros(numel(Tdisp), nm, nsave); sv.CR = sv.CL;
-if dj, sv.dl = NaN(nsave, 1); sv.Ld = NaN(nsave, 1); end
+if dj, sv.dl = NaN(nsave, ngd); sv.Ld = NaN(nsave, 1); sv.s2c = NaN(nsdat, nsave); end   % (s2c: predicted dispersion data, sets stacked)
 sv.kv = zeros(nsave, 1); sv.kx = sv.kv; sv.sig = zeros(nsave, 4); sv.rho = sv.sig; sv.xs = NaN(nsave, 1); sv.ss = NaN(nsave, 2);
 sv.tau = zeros(nrec, nm, nsave); sv.dth = sv.tau;          % band-mean (constant) terms
 sv.tauc = zeros(nrec, nm, Kt, nsave);                      % all time-shift coefficients
@@ -144,7 +148,11 @@ if ~isempty(ckf) && exist(ckf, 'file') == 2
         for r = 1:nrec
             [~, s.Le(r), s.G{r}, s.xh{r}] = nuis_relin(rec(r), s.Cf{wave(r)}, s.lin{r}, cfg, s.sig, s.rho, mc, nm);
         end
-        if dj, if ~isfield(s, 'dl'), s.dl = 1; end, s.Le(nrec + 1) = disp_loglike_s2(s.CR, cfg, s.dl); end
+        if dj
+            eta_ = []; if isfield(s, 'M') && isfield(s.M, 'eta'), eta_ = s.M.eta; end
+            s.Cx = s2d_predict(cfg, s.CL, s.CR, s.M.vsv, s.M.vsh, eta_, 'both');
+            s = dlfix(s); s.Le(nrec + 1) = disp_loglike_s2(s, cfg, s.dl);
+        end
         S{k} = s;
     end
     rng(C.rngst);
@@ -194,7 +202,7 @@ for it = it0:pt.nit
                 for r = rr
                     [~, Ln(r), Gn{r}, Xn{r}] = nuis_relin(rec(r), Sn.Cf{wave(r)}, s.lin{r}, cfg, s.sig, s.rho, mc, nm);
                 end
-                if dj, Ln(nrec + 1) = disp_loglike_s2(Sn.CR, cfg, s.dl); end
+                if dj, Ln(nrec + 1) = disp_loglike_s2(Sn, cfg, s.dl); Sn.dl = s.dl; end
                 dlp = lr_common('logprior', mn, cfg, mc) - lr_common('logprior', s.m, cfg, mc);
                 if log(rand) < (sum(Ln) - sum(s.Le)) / Tk + dlp      % smoothness prior untempered
                     Sn.G = Gn; Sn.Le = Ln; Sn.xh = Xn; Sn.lin = s.lin; s = Sn;
@@ -221,10 +229,13 @@ for it = it0:pt.nit
         end
         % ---------- error scale of the joint dispersion term (log-uniform hyperprior) ----------
         if dj
-            ln_ = log(s.dl) + 0.1*randn; lr_ = log(cfg.s2d.lrange);
-            if ln_ > lr_(1) && ln_ < lr_(2)
-                Ldn = disp_loglike_s2(s.CR, cfg, exp(ln_));
-                if log(rand) < (Ldn - s.Le(nrec + 1)) / Tk, s.dl = exp(ln_); s.Le(nrec + 1) = Ldn; end
+            for g = 1:ngd                                   % one error scale per set / group
+                lr_ = log(cfg.s2d(find([cfg.s2d.group] == g, 1)).lrange);
+                dln = s.dl; dln(g) = exp(log(s.dl(g)) + 0.1*randn);
+                if log(dln(g)) > lr_(1) && log(dln(g)) < lr_(2)
+                    Ldn = disp_loglike_s2(s, cfg, dln);
+                    if log(rand) < (Ldn - s.Le(nrec + 1)) / Tk, s.dl = dln; s.Le(nrec + 1) = Ldn; end
+                end
             end
         end
         S{k} = s; info.Ltrace(it, k) = sum(s.Le);
@@ -246,7 +257,7 @@ for it = it0:pt.nit
         sv.kv(isv) = numel(s.m.V.zc); sv.kx(isv) = numel(s.m.X.zc); sv.sig(isv,:) = s.sig; sv.rho(isv,:) = s.rho;
         if isfield(s.m, 'xs'), sv.xs(isv) = s.m.xs; end
         if isfield(s.m, 'ss'), sv.ss(isv, :) = s.m.ss; end
-        if dj, sv.dl(isv) = s.dl; sv.Ld(isv) = s.Le(nrec + 1); end
+        if dj, sv.dl(isv, :) = s.dl; sv.Ld(isv) = s.Le(nrec + 1); sv.s2c(:, isv) = cat(1, s.Cx{:}); end
         for r = 1:nrec
             [~, ~, itau, ith] = lay(s.lin{r});
             xh = s.xh{r};                                                   % cached posterior mean
@@ -259,7 +270,7 @@ for it = it0:pt.nit
         fprintf('PT %d  it %5d  logL(T=1) %.1f  kv=%d kx=%d  r=%s  swap%% %s  %.0f s\n', ie, it, ...
             sum(S{1}.Le), numel(S{1}.m.V.zc), numel(S{1}.m.X.zc), mat2str(round(S{1}.rho*100)/100), ...
             mat2str(round(100*info.swap(:,2)./max(info.swap(:,1),1))'), toc);
-        if dj, fprintf('PT %d  it %5d  dispersion term (T=1): logL %.1f, error scale %.2f\n', ie, it, S{1}.Le(nrec + 1), S{1}.dl); end
+        if dj, fprintf('PT %d  it %5d  dispersion term (T=1): logL %.1f, error scale(s) %s\n', ie, it, S{1}.Le(nrec + 1), mat2str(round(100*S{1}.dl)/100)); end
     end
     if ~isempty(ckf) && mod(it, ckev) == 0 && it < pt.nit
         ckpt_save(ckf, cellfun(@(x) rmfield(x, {'G', 'xh'}), S, 'uniformoutput', false), sv, info, isv, it, rng);
@@ -279,4 +290,14 @@ if any(info.acc(3,:,1))
     fprintf('PT %d: eta acceptance (b/d/m/v) %s %%\n', ie, mat2str(round(100*squeeze(info.acc(3,:,2)./max(info.acc(3,:,1),1)))));
 end
 S = cellfun(@(x) rmfield(x, {'G', 'xh', 'M'}), S, 'uniformoutput', false);
+end
+
+function s = local_dl(s, ng)
+% error scales of the dispersion data groups: [1 x ng] (1 when missing, e.g.
+% a state of an older run with a single scale or none)
+if ~isfield(s, 'dl') || numel(s.dl) ~= ng
+    d0 = 1; if isfield(s, 'dl') && isscalar(s.dl), d0 = s.dl; end
+    s.dl = d0 * ones(1, ng);
+end
+s.dl = s.dl(:)';
 end
