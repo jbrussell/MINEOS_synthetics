@@ -28,3 +28,17 @@ Results (line2p10):
   kernel depends strongly on the lid/LVZ contrast, which the smoothed (mean) reference does not have;
   the 16 s kernel above 15 km went 0.012 -> 0.040 and at 100-150 km 0.443 -> 0.367 between the step-1
   and the updated reference.
+- branch-1 (lid) Love recovery per ensemble (branch1.m; errors of the ensemble-mean phase velocity vs the
+  exact MINEOS truth, %, at 16 / 20 / 25 / 31 / 38 / 48 s):
+    line2p10: every ensemble too slow at 16 s (-0.31 to -0.93) and 20 s (-0.08 to -0.47), right to
+      slightly fast at 25-60 s (-0.14 to +0.23). Ensemble 4 (best shallow xi, -0.017) has the smallest
+      16 s error (-0.31); ensembles 1, 3 have the largest (-0.83, -0.93).
+    line2g10: the same shape, larger: -0.15 to -1.53 at 16 s, +0.16 to +0.87 at 31-38 s; ensembles 6 and
+      10 (lowest shallow xi) have -1.32 / -1.53 at 16 s.
+  Shallow xi vs the branch-1 error at 16 s (sampler's linearized frame): correlation +0.51 (2p), +0.80 (2g).
+  The 16.15 s dispersion node is outside the waveform band (fc: full weight 20-100 s, cosine taper to 17 s),
+  and branch 1 is most sensitive to the lid at exactly these periods (55 % of its Vsh kernel above 60 km
+  at 16 s, 45 % at 20 s, 27 % at 31 s). The lid is constrained mostly by the tapered short-period edge
+  of the band, and every ensemble gets the branch-1 slope there wrong in the same direction (too slow at
+  the short end, too fast at 30-50 s), which matches the low shallow Vsh / xi.
+  Rayleigh branch 1 is 0.1-0.6 % fast at 20-40 s in most 2p ensembles (up to 1 % in 2g ensembles 6, 10).
