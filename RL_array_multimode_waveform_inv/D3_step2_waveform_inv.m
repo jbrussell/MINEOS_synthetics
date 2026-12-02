@@ -151,7 +151,7 @@ else
         if isfield(cfg, 's2d') && ~isempty(cfg.s2d)          % joint dispersion term at the truth (error scale 1)
             Ld_ = disp_loglike_s2(s2d_true_state(cfg, CtrueL, CtrueR), cfg, 1);
             Ltrue = Ltrue + Ld_;
-            fprintf('  + joint dispersion term (opt.s2_disp) at the true dispersion: %.1f -> %.1f\n', Ld_, Ltrue);
+            fprintf('  + joint dispersion term (dispersion data sets) at the true dispersion: %.1f -> %.1f\n', Ld_, Ltrue);
         end
     else
         Ltrue = NaN;
