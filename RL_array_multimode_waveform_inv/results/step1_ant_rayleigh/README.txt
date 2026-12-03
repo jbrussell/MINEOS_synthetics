@@ -32,5 +32,7 @@ Reading: the ambient-noise Rayleigh data pin Vsv below the Moho (10 km: 4.66-4.6
 (x03) they are fit with xi instead: xi 1.058 at 10 km (true 1.077, inside the 5-95 % range), Vsh 4.79, all data
 sets at chi^2 ~ 2. With the hierarchical xi prior (h, f1) the prior strength still collapses to its strongest value
 (0.005) and xi stays ~1; the data then go unfit (Love chi^2 4-6; in h their errors are inflated, x2.5) rather than
-paying the prior's cost. The hierarchical prior's normalization (one term per km of the 7-350 km profile) outweighs
-the ~55 dispersion data. For anisotropy in step 1, use a fixed xi prior strength (e.g. 0.03).
+paying the prior's cost. The hierarchical prior's normalization, -N log(sigma_xi) with N = (350-7)/10 = 34 terms,
+is worth 34 ln 6 = 61 log units between sigma 0.03 and 0.005, more than the Love misfit it would remove (x03 vs h:
+~20-30 units). For anisotropy in step 1, use a fixed xi prior strength (e.g. 0.03).
+Next: line2g_x03 (D2 + D3 2g from the x03 step-1 model).
