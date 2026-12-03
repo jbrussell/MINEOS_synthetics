@@ -77,6 +77,7 @@
 %   >> D3_step2_waveform_inv                       % all ensembles here (parallel tempering)
 %   $ ENSEMBLES="[]" octave-cli --eval D3_step2_waveform_inv     % setup only
 %   $ ENSEMBLES="1 2" octave-cli --eval D3_step2_waveform_inv &  % ensembles in parallel
+%   $ BURN_ONLY=1 ENSEMBLES="5" octave-cli --eval D3_step2_waveform_inv  % burn-in only (more ensembles than cores)
 %   $ CHAINS="1" octave-cli --eval "opt.sampler='plain'; D3_step2_waveform_inv" &   % plain chains
 %
 % Parallel (MATLAB, Parallel Computing Toolbox): the chains/ensembles run in
@@ -275,6 +276,10 @@ elseif ~isempty(runs)
         S0 = {}; if lb_, B = load(stgf(ic, nlu_ - 1)); S0 = B.Sf; for j = 1:numel(S0), S0{j}.sig = S0{j}.sig .* qs1_; end, end
         [sv1, ~, info1, Sf] = run_pt_LR(rec, cfg1, mc, Tdisp, fb, nm, zplot, sd1 + ic, lin0, setfield(pt1, 'ckpt', ckf(ic, 'burn')), ic, S0);
         save_burn(burnf(ic), sv1, info1, Sf); rmck(ckf(ic, 'burn'));
+    end
+    if ~isempty(getenv('BURN_ONLY'))   % stop after this process's burn-in (more ensembles than cores:
+        fprintf('BURN_ONLY: burn-in saved, exiting before the reference update\n');   % run all burn-ins first)
+        return
     end
     % ---------- reference update: once, by one process ----------
     lockd = [updf '.lock'];
