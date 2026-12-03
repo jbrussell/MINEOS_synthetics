@@ -41,7 +41,7 @@ function D = s2d_setup(opt, P, cfg, Tdisp)
 % phase velocities at T; NaN without a true model), src.
 og = @(f, d) optget(opt, f, d);
 D = struct('name', {}, 'wave', {}, 'branch', {}, 'T', {}, 'c', {}, 'sd', {}, 'w', {}, ...
-           'lrange', {}, 'mode', {}, 'lin', {}, 'ctrue', {}, 'src', {}, 'group', {});
+           'lrange', {}, 'mode', {}, 'lin', {}, 'ctrue', {}, 'src', {}, 'group', {}, 'cref', {});
 specs = {};
 if og('s2_disp', false)
     S1 = load(og('s1_file', 'step1_result.mat'), 'periods', 'cobs', 'cstd');
@@ -113,10 +113,18 @@ for i = 1:numel(specs)
     end
     d = struct('name', s.name, 'wave', wave, 'branch', s.branch, 'T', T, 'c', c(:), 'sd', sd(:), ...
         'w', s.weight, 'lrange', s.range, 'mode', mode, 'lin', [], 'ctrue', ctrue(:), 'src', s.src, ...
-        'group', gid(i));
+        'group', gid(i), 'cref', []);
     D(end+1) = d; %#ok<AGROW>
 end
 D = s2d_install(D, cfg, P);
+for k = 1:numel(D)          % phase velocities of the setup reference (step 1) at the data periods (plots)
+    if strcmp(D(k).mode, 'own')
+        if D(k).wave == 1, D(k).cref = D(k).lin.cL(:, 1); else, D(k).cref = D(k).lin.cR(:, 1); end
+    else
+        if D(k).wave == 1, C = cfg.lin.cL; else, C = cfg.lin.cR; end
+        D(k).cref = interp1(log(Tdisp(:)), C(:, D(k).branch + 1), log(D(k).T(:)), 'pchip');
+    end
+end
 for k = 1:numel(D)
     fprintf('dispersion data %d (%s): %s branch %d, %d periods %.1f-%.1f s, %s kernels, weight %g, error scale group %d (%s)\n', ...
         k, D(k).name, ifelse_(D(k).wave == 1, 'Love', 'Rayleigh'), D(k).branch, numel(D(k).T), min(D(k).T), max(D(k).T), ...

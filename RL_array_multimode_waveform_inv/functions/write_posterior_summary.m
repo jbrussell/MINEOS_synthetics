@@ -31,6 +31,11 @@ function P = write_posterior_summary(svc, zplot, cfg, mc, tru, refp, Tdisp, tag,
 %   sampled models (km/s), nT x nmodes: .mean .median .ci95 (nT x nmodes x 2)
 %   .ci68 .rhat, .need (mode, period) pairs constrained by the data,
 %   .true, .ref (from Cd); the samples in P.samples.CL / .CR (nT x nmodes x ns)
+% P.disp.sets(k)  dispersion data sets of the joint term (cfg.s2d, s2d_setup.m;
+%   e.g. ambient-noise periods outside the waveform band): name, wave (1 Love,
+%   2 Rayleigh), branch, T (s), data c and sd (km/s), true, ref (reference
+%   phase velocity at T), mode, samples (nT x ns, the sampled models'
+%   predictions), dl (ns x 1, the sampled error scale of the set's group)
 % P.noise.sig, .rho  noise standard deviations and correlations (ns x 4;
 %   L ovt, L fund, R ovt, R fund); P.smooth_sig (ns x 2) and P.xi_sig
 %   (ns x 1) when sampled (hierarchical priors)
@@ -123,6 +128,21 @@ for wv = 1:2
     end
     P.disp.(wl(wv)) = S;
     P.samples.(['C' wl(wv)]) = C;
+end
+
+% dispersion data sets of the joint term (predictions of the sampled models)
+if isfield(cfg, 's2d') && ~isempty(cfg.s2d) && all(cellfun(@(x) isfield(x, 's2c'), svc))
+    X = cat2('s2c'); DL = catr('dl'); i0 = 0;
+    for k = 1:numel(cfg.s2d)
+        d = cfg.s2d(k); n = numel(d.T); ii = i0 + (1:n); i0 = i0 + n;
+        cr = NaN(n, 1);
+        if isfield(d, 'cref') && ~isempty(d.cref), cr = d.cref(:);
+        elseif strcmp(d.mode, 'own'), if d.wave == 1, cr = d.lin.cL(:, 1); else, cr = d.lin.cR(:, 1); end
+        end
+        P.disp.sets(k) = struct('name', d.name, 'wave', d.wave, 'branch', d.branch, 'T', d.T(:), 'c', d.c(:), ...
+            'sd', d.sd(:), 'true', d.ctrue(:), 'ref', cr, 'mode', d.mode, 'samples', X(ii, :), ...
+            'dl', DL(:, min(d.group, size(DL, 2))));
+    end
 end
 
 % noise and hierarchical prior parameters
