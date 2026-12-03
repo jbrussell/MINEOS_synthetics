@@ -38,10 +38,14 @@ chi = @(S) [w(1)*sum(((S.CL(okL) - CLd(okL)) ./ (sL(okL).*CLd(okL))).^2), ...
             w(2)*sum(((S.CR(okR) - CRd(okR)) ./ (sR(okR).*CRd(okR))).^2)];
 nwv = [nnz(okL)*(w(1) > 0), nnz(okR)*(w(2) > 0)];
 nh_ = isfield(mc, 'disp_noise_hier') && ~isempty(mc.disp_noise_hier) && mc.disp_noise_hier;
-nrg = [0.1 10]; if isfield(mc, 'disp_noise_range') && numel(mc.disp_noise_range) == 2, nrg = mc.disp_noise_range; end
+% range per wave type: mc.disp_noise_range [1 x 2] (both) or [2 x 2] (rows Love, Rayleigh;
+% e.g. [1 1] = that multiplier fixed at 1)
+nrg = [0.1 10; 0.1 10];
+if isfield(mc, 'disp_noise_range') && numel(mc.disp_noise_range) == 2, nrg = repmat(mc.disp_noise_range(:)', 2, 1); end
+if isfield(mc, 'disp_noise_range') && isequal(size(mc.disp_noise_range), [2 2]), nrg = mc.disp_noise_range; end
 Lfun = @(c, lam) -0.5*sum(c ./ lam.^2) - nh_*sum(nwv .* log(lam));
 lam = [1 1];
-if nh_, lam(nwv > 0) = exp(log(nrg(1)) + (log(nrg(2)) - log(nrg(1)))*rand(1, nnz(nwv > 0))); end
+if nh_, for wv = find(nwv > 0), lam(wv) = exp(log(nrg(wv, 1)) + (log(nrg(wv, 2)) - log(nrg(wv, 1)))*rand); end, end
 while true
     m = lr_common('draw_prior', cfg, mc);
     [S, ok] = lr_common('disp', struct(), m, cfg, Tdisp, fb, nm, 'both');
@@ -65,7 +69,7 @@ for it = 1:nit
     if nh_                                            % noise multipliers (likelihood only; no forward calculation)
         for wv = find(nwv > 0)
             ln = lam; ln(wv) = lam(wv)*exp(0.2*randn);
-            if ln(wv) < nrg(1) || ln(wv) > nrg(2), continue; end
+            if ln(wv) < nrg(wv, 1) || ln(wv) > nrg(wv, 2), continue; end
             Lt = Lfun(c, ln); if log(rand) < Lt - L, lam = ln; L = Lt; end
         end
     end
