@@ -312,6 +312,7 @@ if dolove
     if isfield(s1_unc, 'xi_ref_sig'), fprintf('xi prior strength (sampled): median %.3f [5-95%%: %.3f-%.3f]\n', ...
             s1_unc.xi_ref_sig.median, s1_unc.xi_ref_sig.p05, s1_unc.xi_ref_sig.p95); end
 end
+RX_ = cell(1, nX);
 for k = 1:nX                                        % ambient-noise Rayleigh sets: fit and error multipliers
     X_ = rayleigh_an(k);
     X_.cpre = s1_phv_locked(mdir, opt.s1_final, 'R', X_.periods, X_.branch);
@@ -320,11 +321,12 @@ for k = 1:nX                                        % ambient-noise Rayleigh set
     X_.c_p05 = px_(0.05); X_.c_p16 = px_(0.16); X_.c_p84 = px_(0.84); X_.c_p95 = px_(0.95);
     lx_ = sort(cell2mat(cellfun(@(x) x.lam(:, 2 + k), R, 'UniformOutput', false)));
     X_.noise_mult = struct('median', median(lx_), 'p05', lx_(max(1, round(0.05*numel(lx_)))), 'p95', lx_(round(0.95*numel(lx_))));
-    rayleigh_an(k) = X_; %#ok<SAGROW>
+    RX_{k} = X_;
     fprintf('%s (branch %d), reduced chi^2 (MINEOS): start %.1f, posterior-mean model %.2f; error multiplier median %.2f [5-95%%: %.2f-%.2f]\n', ...
         X_.name, X_.branch, mean(((X_.cobs - X_.cstart)./X_.cstd).^2), mean(((X_.cobs - X_.cpre)./X_.cstd).^2), ...
         X_.noise_mult.median, X_.noise_mult.p05, X_.noise_mult.p95);
 end
+if nX > 0, rayleigh_an = [RX_{:}]; end
 discs = []; method = 'bayes_disp';
 fprintf('Rayleigh fundamental mode, reduced chi^2 (MINEOS): start %.1f, posterior-mean model %.2f\n', ...
     mean(((cobs - cstart)./cstd).^2), mean(((cobs - cpre)./cstd).^2));
