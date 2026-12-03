@@ -42,6 +42,23 @@
 % Saved in addition: love (periodsL, cobsL, cstdL, cstartL, cpreL, label)
 % and s1_unc.xi_* (mean, std, p05..p95, samples) and s1_unc.cL_* (fit).
 %
+% Optional ambient-noise Rayleigh data (opt.s1b_rayleigh_an, default [] =
+% none): a struct array, one element per data set, with the fields
+%   name, branch (MINEOS branch: 0 fundamental, 1 first overtone; in an
+%   ocean model the MINEOS branch 0 at 5-10 s is the slow seafloor mode,
+%   1.6-2 km/s, and branch 1 the ambient-noise first overtone, 3.5-4.2
+%   km/s), periods, cstd (default 0.005), noise (true), seed (1 + set
+%   number), file, range (error-multiplier range; default
+%   opt.s1b_noise_range), as opt.s1b_love. Each set is its own column of
+%   the linearization (s1_lin_at.m, kernels of its branch; periods may
+%   repeat between sets) and has its own sampled error multiplier
+%   (run_disp_inv.m mc.disp_groups). E.g. the first overtone at 5-10 s and
+%   the fundamental mode at 13-20 s, which pin Vsv at 7-40 km so that
+%   Love data can be fit with xi rather than with an isotropic speed-up.
+% Saved in addition: rayleigh_an (struct array: name, branch, periods,
+% cobs, cstd, cstart, cpre, ctrue, c_p05..c_p95, noise_mult, label); figure
+% step1_bayes_disp_rayleigh_an.png.
+%
 % Output (same as D1, so D2 can follow either): CARDS/<opt.s1_final>.card
 % from the posterior mean Vsv, opt.s1_file (step1_result.mat) with the D1
 % fields plus
@@ -133,6 +150,30 @@ if dolove
     end
 end
 
+% optional ambient-noise Rayleigh sets (opt.s1b_rayleigh_an), each its own column
+sX_ = g('s1b_rayleigh_an', []); nX = numel(sX_);
+rayleigh_an = struct('name', {}, 'branch', {}, 'periods', {}, 'cobs', {}, 'cstd', {}, 'label', {});
+for k = 1:nX
+    gx = @(f, d) optget(sX_(k), f, d);
+    br_ = gx('branch', 0);
+    if isempty(gx('file', ''))
+        P_ = sort(gx('periods', [])); P_ = P_(:);
+        c_ = s1_phv_locked(mdir, opt.trueid, 'R', P_, br_); s_ = gx('cstd', 0.005) * c_;
+        lb_ = sprintf('synthetic (PA5), %.2f%% error', 100*gx('cstd', 0.005));
+        if gx('noise', true)
+            rs_ = rng; rng(gx('seed', 1 + k)); c_ = c_ + s_ .* randn(size(c_)); rng(rs_);
+            lb_ = [lb_ sprintf(' + noise (seed %d)', gx('seed', 1 + k))]; %#ok<AGROW>
+        end
+    else
+        fX = gx('file', '');
+        if any(regexp(fX, '\.mat$')), D_ = load(fX); P_ = D_.periods(:); c_ = D_.c(:); s_ = D_.cstd(:);
+        else, D_ = load(fX); P_ = D_(:, 1); c_ = D_(:, 2); s_ = D_(:, 3); end
+        [P_, io_] = sort(P_); c_ = c_(io_); s_ = s_(io_); lb_ = fX;
+    end
+    rayleigh_an(k) = struct('name', gx('name', sprintf('Rayleigh n=%d AN', br_)), 'branch', br_, ...
+        'periods', P_, 'cobs', c_, 'cstd', s_, 'label', lb_); %#ok<SAGROW>
+end
+
 %% model space and sampler settings (Vsv only)
 zmin = g('s1b_zmin', 7); zmax = g('s1b_zmax', 350); zplot = (0:2:400)';
 cfg = struct('zmin', zmin, 'zmax', zmax, 'moho', zmin, 'zw', zw, 'xi_fixed', ~dolove);
@@ -151,44 +192,60 @@ if dolove                                           % xi sampled, with the step-
     mc.xi_ref_sig = g('xi_ref_sig', 0); mc.xi_ref_mean = g('xi_ref_mean', 1); mc.xi_ref_len = g('xi_ref_len', 10);
     mc.xi_ref_hier = g('xi_ref_hier', true); mc.xi_ref_sig_range = g('xi_ref_sig_range', [0.005 0.2]);
 end
+if nX > 0                                           % one error multiplier per ambient-noise set (groups 3..)
+    nr_ = mc.disp_noise_range; if size(nr_, 1) == 1, nr_ = [nr_; nr_]; end
+    for k = 1:nX, nr_(2 + k, :) = optget(sX_(k), 'range', g('s1b_noise_range', [0.1 10])); end
+    mc.disp_noise_range = nr_;                      % (groups: mc.disp_groups, set with the data below)
+end
 nch = g('s1b_chains', 4); nit = g('s1b_nit', 20000); burn = g('s1b_burn', 10000); thin = 20;
 nup = g('s1b_lin_updates', 2);
 nwork = 0;                                          % parallel chains (MATLAB Parallel Computing Toolbox)
 if g('s1b_parallel', false), nwork = g('s1b_workers', nch); end
-% period grid: the Rayleigh periods (and the Love periods); data NaN where absent
-iR = (1:numel(periods))'; Tall = periods; CLd = NaN(numel(periods), 1); wts = [0 1];
+% period grid: the union of all periods; columns of the Rayleigh data: 1 = the
+% array data (branch 0), 1 + k = ambient-noise set k (its own branch); data NaN where absent
+Tx_ = arrayfun(@(x) x.periods(:), rayleigh_an, 'UniformOutput', false); Tx_ = vertcat(Tx_{:});
+Tall = periods; if dolove, Tall = [Tall; periodsL]; end
+Tall = unique([Tall; Tx_]); NT = numel(Tall); ncol = 1 + nX;
+rbr = [0, arrayfun(@(x) x.branch, rayleigh_an)];
+[~, iR] = ismember(periods, Tall); wts = [0 1];
+CLd = NaN(NT, ncol); sLr_ = NaN(NT, ncol);
 if dolove
-    Tall = unique([periods; periodsL]); [~, iR] = ismember(periods, Tall); [~, iL] = ismember(periodsL, Tall);
-    CLd = NaN(numel(Tall), 1); CLd(iL) = cobsL; wts = [1 1];
+    [~, iL] = ismember(periodsL, Tall); CLd(iL, 1) = cobsL; sLr_(iL, 1) = cstdL ./ cobsL; wts = [1 1];
 end
-CRd = NaN(numel(Tall), 1); CRd(iR) = cobs;
-sR_ = NaN(numel(Tall), 1); sR_(iR) = cstd ./ cobs; sLr_ = NaN(numel(Tall), 1);
-if dolove, sLr_(iL) = cstdL ./ cobsL; end
+CRd = NaN(NT, ncol); sR_ = NaN(NT, ncol);
+CRd(iR, 1) = cobs; sR_(iR, 1) = cstd ./ cobs;
+iX = cell(1, nX);
+for k = 1:nX
+    [~, iX{k}] = ismember(rayleigh_an(k).periods, Tall);
+    CRd(iX{k}, 1 + k) = rayleigh_an(k).cobs; sR_(iX{k}, 1 + k) = rayleigh_an(k).cstd ./ rayleigh_an(k).cobs;
+end
+if nX > 0, mc.disp_groups = {ones(NT, ncol), repmat([2, 2 + (1:nX)], NT, 1)}; end
 sig = {sLr_, sR_};                                  % relative errors (Love not used without opt.s1b_love)
 
 %% sampling, re-linearized about the posterior mean
 card_lin = card_start; hist_ = struct('stage', {}, 'dvsv_rms', {}, 'chi2', {});
 for stg = 0:nup
-    [lin, cR0, ~, cL0] = s1_lin_at(mdir, card_lin, opt.s1_work, opt.ref_qmod, Tall, opt.maxF, zw, zmin, zmax, dolove);
+    [lin, cR0, ~, cL0] = s1_lin_at(mdir, card_lin, opt.s1_work, opt.ref_qmod, Tall, opt.maxF, zw, zmin, zmax, dolove, rbr);
     cfg.lin = lin; cfg.need = isfinite(cR0) & isfinite(cL0);
     if stg == 0                                     % bottom tied to the starting model at zmax
         [~, ib_] = max(lin.z); cfg.vbot = lin.vsv0(ib_); cfg.xbot = (lin.vsh0(ib_)/lin.vsv0(ib_))^2;
-        cstart = cR0(iR); idx = lin.idx; zn = lin.z;
-        if dolove, cstartL = cL0(iL); end
+        cstart = cR0(iR, 1); idx = lin.idx; zn = lin.z;
+        if dolove, cstartL = cL0(iL, 1); end
+        for k = 1:nX, rayleigh_an(k).cstart = cR0(iX{k}, 1 + k); end
     end
     tic;                                            % the chains (in parallel with opt.s1b_parallel)
     R = s1b_run_chains(nch, 500 + 10*stg + (1:nch), nwork, CLd, CRd, sig, cfg, mc, ...
-                       Tall, 1./Tall, 1, zplot, nit, burn, thin, wts);
+                       Tall, 1./Tall, ncol, zplot, nit, burn, thin, wts);
     V = cell2mat(cellfun(@(x) x.vsv, R', 'UniformOutput', false));
     vmean = mean(V, 2);
     vnew = s1_vsv_at_nodes(zplot, vmean, zn, zmin, zmax);
     dv = vnew - lin.vsv0;
-    CRs = cell2mat(cellfun(@(x) squeeze(x.CR), R', 'UniformOutput', false)); CRs = CRs(iR, :);
+    CRs = cell2mat(cellfun(@(x) reshape(x.CR(:, 1, :), NT, []), R', 'UniformOutput', false)); CRs = CRs(iR, :);
     chi2 = mean(((mean(CRs, 2) - cobs)./cstd).^2); xnew = []; chi2L = NaN;
     if dolove
         XI = cell2mat(cellfun(@(x) x.xi, R', 'UniformOutput', false)); ximean = mean(XI, 2);
         xnew = s1_vsv_at_nodes(zplot, ximean, zn, zmin, zmax);
-        CLs = cell2mat(cellfun(@(x) squeeze(x.CL), R', 'UniformOutput', false)); CLs = CLs(iL, :);
+        CLs = cell2mat(cellfun(@(x) reshape(x.CL(:, 1, :), NT, []), R', 'UniformOutput', false)); CLs = CLs(iL, :);
         chi2L = mean(((mean(CLs, 2) - cobsL)./cstdL).^2);
     end
     hist_(end+1) = struct('stage', stg, 'dvsv_rms', sqrt(mean(dv.^2)), 'chi2', chi2); %#ok<SAGROW>
@@ -196,6 +253,12 @@ for stg = 0:nup
         stg, toc, hist_(end).dvsv_rms, chi2, mat2str(round(100*cellfun(@(x) x.acc, R'))/100));
     if dolove, fprintf('    Love: reduced chi^2 (linearized) %.2f; xi at 7-60 km (posterior mean): %s\n', chi2L, ...
             mat2str(round(1000*interp1(zplot, ximean, [7 15 30 45 60]'))'/1000)); end
+    CXs = cell(1, nX);
+    for k = 1:nX
+        CXs{k} = cell2mat(cellfun(@(x) reshape(x.CR(iX{k}, 1 + k, :), numel(iX{k}), []), R', 'UniformOutput', false));
+        fprintf('    %s: reduced chi^2 (linearized) %.2f\n', rayleigh_an(k).name, ...
+            mean(((mean(CXs{k}, 2) - rayleigh_an(k).cobs)./rayleigh_an(k).cstd).^2));
+    end
     card_lin = s1_card_from_vsv(card_start, idx, vnew, xnew);
 end
 
@@ -249,6 +312,19 @@ if dolove
     if isfield(s1_unc, 'xi_ref_sig'), fprintf('xi prior strength (sampled): median %.3f [5-95%%: %.3f-%.3f]\n', ...
             s1_unc.xi_ref_sig.median, s1_unc.xi_ref_sig.p05, s1_unc.xi_ref_sig.p95); end
 end
+for k = 1:nX                                        % ambient-noise Rayleigh sets: fit and error multipliers
+    X_ = rayleigh_an(k);
+    X_.cpre = s1_phv_locked(mdir, opt.s1_final, 'R', X_.periods, X_.branch);
+    X_.ctrue = s1_phv_locked(mdir, opt.trueid, 'R', X_.periods, X_.branch);
+    qx_ = sort(CXs{k}, 2); px_ = @(p) qx_(:, max(1, round(p*size(qx_, 2))));
+    X_.c_p05 = px_(0.05); X_.c_p16 = px_(0.16); X_.c_p84 = px_(0.84); X_.c_p95 = px_(0.95);
+    lx_ = sort(cell2mat(cellfun(@(x) x.lam(:, 2 + k), R, 'UniformOutput', false)));
+    X_.noise_mult = struct('median', median(lx_), 'p05', lx_(max(1, round(0.05*numel(lx_)))), 'p95', lx_(round(0.95*numel(lx_))));
+    rayleigh_an(k) = X_; %#ok<SAGROW>
+    fprintf('%s (branch %d), reduced chi^2 (MINEOS): start %.1f, posterior-mean model %.2f; error multiplier median %.2f [5-95%%: %.2f-%.2f]\n', ...
+        X_.name, X_.branch, mean(((X_.cobs - X_.cstart)./X_.cstd).^2), mean(((X_.cobs - X_.cpre)./X_.cstd).^2), ...
+        X_.noise_mult.median, X_.noise_mult.p05, X_.noise_mult.p95);
+end
 discs = []; method = 'bayes_disp';
 fprintf('Rayleigh fundamental mode, reduced chi^2 (MINEOS): start %.1f, posterior-mean model %.2f\n', ...
     mean(((cobs - cstart)./cstd).^2), mean(((cobs - cpre)./cstd).^2));
@@ -263,7 +339,7 @@ end
 fprintf('interior Vsv control points: median %g [5-95%%: %g-%g]\n', kvst.median, kvst.p05, kvst.p95);
 fprintf('Vsv posterior: R-hat median %.2f (max %.2f); std median %.3f km/s\n', median(rh(in & isfinite(rh))), max(rh(in & isfinite(rh))), median(s1_unc.vsv_std(in)));
 save(opt.s1_file, 'card_start', 'card_final', 'card_true', 'cobs', 'cstd', ...
-     'cstart', 'cpre', 'periods', 'discs', 'opt', 'method', 's1_unc', 'love');
+     'cstart', 'cpre', 'periods', 'discs', 'opt', 'method', 's1_unc', 'love', 'rayleigh_an');
 
 %% figures
 cpt = @(c, f) card_at_depth(c, f, zplot + zw)/1000;
@@ -334,5 +410,34 @@ if dolove                                           % xi, Vsh and the Love fit
         'start', 'posterior mean model (MINEOS)', 'true (PA5)'}, 'location', 'southeast');
     title({sprintf('Love data: %s', dlabelL), 'shaded: posterior predicted 5-95%, 16-84% (linearized)'}, 'interpreter', 'none');
     save_figure(fig, fullfile(od, 'step1_bayes_disp_love.png'), 110); if fig_close_mode, close(fig); end
+end
+if nX > 0                                           % ambient-noise Rayleigh sets: fit and the Vsv profile at 0-100 km
+    fig = numbered_figure(3004, 'position', [50 50 700*(nX + 1) 650]);
+    subplot(1, nX + 1, 1); hold on; box on;
+    in2 = in & zplot <= 100;
+    fill([s1_unc.vsv_p05(in2); flipud(s1_unc.vsv_p95(in2))], [zplot(in2); flipud(zplot(in2))], [0.80 0.88 1], 'edgecolor', 'none');
+    fill([s1_unc.vsv_p16(in2); flipud(s1_unc.vsv_p84(in2))], [zplot(in2); flipud(zplot(in2))], [0.55 0.70 0.95], 'edgecolor', 'none');
+    h1 = plot(cpt(card_true, 'vsv'), zplot, 'r-', 'linewidth', 2); h2 = plot(cpt(card_start, 'vsv'), zplot, 'g-', 'linewidth', 1.5);
+    h3 = plot(vmean, zplot, 'b-', 'linewidth', 2); hh = [h1 h2 h3]; lh = {'true V_{SV}', 'start', 'posterior mean V_{SV}'};
+    if dolove, hh(4) = plot(mean(VH, 2), zplot, 'b--', 'linewidth', 1.5); hh(5) = plot(cpt(card_true, 'vsh'), zplot, 'r--', 'linewidth', 1.5);
+        lh = [lh, {'posterior mean V_{SH}', 'true V_{SH}'}]; end
+    set(gca, 'ydir', 'reverse'); ylim([0 100]); xlim([4.2 5]);
+    xlabel('Velocity (km/s)'); ylabel('Depth below seafloor (km)'); legend(hh, lh, 'location', 'southwest');
+    title('Step 1: top 100 km (shaded: V_{SV} 5-95%, 16-84%)');
+    for k = 1:nX
+        X_ = rayleigh_an(k); P_ = X_.periods;
+        subplot(1, nX + 1, 1 + k); hold on; box on;
+        fill([P_; flipud(P_)], [X_.c_p05; flipud(X_.c_p95)], [0.80 0.88 1], 'edgecolor', 'none');
+        fill([P_; flipud(P_)], [X_.c_p16; flipud(X_.c_p84)], [0.55 0.70 0.95], 'edgecolor', 'none');
+        hd = errorbar(P_, X_.cobs, 2*X_.cstd, 'ko');
+        hn = errorbar(P_ + 0.01*mean(P_), X_.cobs, 2*X_.noise_mult.median*X_.cstd, 'r.'); set(hn, 'linewidth', 1.5);
+        hs = plot(P_, X_.cstart, 'g-', 'linewidth', 1.5); hp = plot(P_, X_.cpre, 'b-', 'linewidth', 1.5);
+        ht = plot(P_, X_.ctrue, 'r-', 'linewidth', 1.5);
+        xlabel('Period (s)'); ylabel(sprintf('Rayleigh branch-%d phase velocity (km/s)', X_.branch));
+        legend([hd hn hs hp ht], {'data, assumed 2\sigma', ['posterior scaled 2\sigma (x' sprintf('%.2f', X_.noise_mult.median) ')'], ...
+            'start', 'posterior mean model (MINEOS)', 'true (PA5)'}, 'location', 'southeast');
+        title({sprintf('%s: %s', X_.name, X_.label), 'shaded: posterior predicted 5-95%, 16-84% (linearized)'}, 'interpreter', 'none');
+    end
+    save_figure(fig, fullfile(od, 'step1_bayes_disp_rayleigh_an.png'), 110); if fig_close_mode, close(fig); end
 end
 fprintf('step-1 model CARDS/%s.card, %s, figures in %s/\n', opt.s1_final, opt.s1_file, od);

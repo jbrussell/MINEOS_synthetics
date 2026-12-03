@@ -65,6 +65,9 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   noise at 5-7 s), and xi sampled with the step-2 xi prior (xi_ref_*): struct with
     ...                                  %   periods, cstd (fraction), noise, seed (synthetic) or file; [] = off (Vsv only)
     's1b_kxmax',    15, ...              %   ... interior xi control points (s1b_love)
+    's1b_rayleigh_an', [], ...           % D1_step1_Bayesian_disp.m: ambient-noise Rayleigh sets (struct array: name, branch,
+    ...                                  %   periods, cstd, noise, seed, file, range), e.g. the first overtone (branch 1) at 5-10 s
+    ...                                  %   and the fundamental mode at 13-20 s; each with its own error multiplier
     's1_start_model', 'pa5_iso', ...     % starting model of step 1: 'pa5_iso' = isotropic PA5 without lid/LVZ
     ...                                  %   (Vs linear in depth from the Moho to s1_zlin km, PA5 Vp/Vs, rho/Vs,
     ...                                  %   eta and Q; functions/pa5_iso_ref_card.m; the only starting model)

@@ -20,8 +20,14 @@ function out = run_disp_inv(CLd, CRd, sig, cfg, mc, Tdisp, fb, nm, zplot, nit, b
 % nit, burn, thin, seed : iterations, burn-in, thinning, random seed
 % out      : vsv, vsh, xi [numel(zplot) x nsave], kv, kx, L (trace),
 %            CL, CR [numel(Tdisp) x nm x nsave], acc (accepted fraction),
-%            lam [nsave x 2] (noise multipliers [Love Rayleigh]; 1 unless
-%            mc.disp_noise_hier), chi2 [nsave x 2] (with the given errors)
+%            lam [nsave x ng] (noise multipliers per data group; default
+%            groups [Love Rayleigh]; 1 unless mc.disp_noise_hier),
+%            chi2 [nsave x ng] (with the given errors)
+% Data groups (optional mc.disp_groups = {gL, gR}, integer arrays of the
+% size of CLd and CRd, values 1..ng): each group has its own sampled error
+% multiplier (range: row g of mc.disp_noise_range [ng x 2], or one [1 x 2]
+% row for all); default gL = 1, gR = 2 (one multiplier per wave type). Used
+% by D1_step1_Bayesian_disp.m for separate ambient-noise Rayleigh sets.
 if nargin < 14 || isempty(w), w = [1 1]; end
 rng(seed);
 need = cfg.need;
@@ -29,22 +35,28 @@ okL = need & isfinite(CLd); okR = need & isfinite(CRd);
 if iscell(sig), sL = sig{1} .* ones(size(CLd)); sR = sig{2} .* ones(size(CRd));
 else, sL = sig * ones(size(CLd)); sR = sig * ones(size(CRd)); end
 okL = okL & isfinite(sL) & sL > 0; okR = okR & isfinite(sR) & sR > 0;
-% chi^2 per wave type (with the weights w); hierarchical noise
-% (mc.disp_noise_hier): the errors of each wave type are multiplied by a
+% chi^2 per data group (with the weights w); hierarchical noise
+% (mc.disp_noise_hier): the errors of each data group are multiplied by a
 % sampled factor lam(wv) (log-uniform hyperprior on mc.disp_noise_range,
 % default [0.1 10]), and the likelihood includes its normalization
 % -N_wv log(lam(wv)); otherwise lam = 1 and the likelihood is as before.
-chi = @(S) [w(1)*sum(((S.CL(okL) - CLd(okL)) ./ (sL(okL).*CLd(okL))).^2), ...
-            w(2)*sum(((S.CR(okR) - CRd(okR)) ./ (sR(okR).*CRd(okR))).^2)];
-nwv = [nnz(okL)*(w(1) > 0), nnz(okR)*(w(2) > 0)];
+gL = ones(size(CLd)); gR = 2*ones(size(CRd));
+if isfield(mc, 'disp_groups') && ~isempty(mc.disp_groups)
+    gL = mc.disp_groups{1} .* ones(size(CLd)); gR = mc.disp_groups{2} .* ones(size(CRd));
+end
+ng = max([2; gL(:); gR(:)]);
+iLg = cell(1, ng); iRg = iLg;
+for g_ = 1:ng, iLg{g_} = find(okL & gL == g_); iRg{g_} = find(okR & gR == g_); end
+chi = @(S) chi_groups(S, CLd, CRd, sL, sR, iLg, iRg, w);
+nwv = cellfun(@numel, iLg)*(w(1) > 0) + cellfun(@numel, iRg)*(w(2) > 0);
 nh_ = isfield(mc, 'disp_noise_hier') && ~isempty(mc.disp_noise_hier) && mc.disp_noise_hier;
-% range per wave type: mc.disp_noise_range [1 x 2] (both) or [2 x 2] (rows Love, Rayleigh;
-% e.g. [1 1] = that multiplier fixed at 1)
-nrg = [0.1 10; 0.1 10];
-if isfield(mc, 'disp_noise_range') && numel(mc.disp_noise_range) == 2, nrg = repmat(mc.disp_noise_range(:)', 2, 1); end
-if isfield(mc, 'disp_noise_range') && isequal(size(mc.disp_noise_range), [2 2]), nrg = mc.disp_noise_range; end
+% range per group: mc.disp_noise_range [1 x 2] (all) or [ng x 2] (row g; e.g. [1 1] =
+% that multiplier fixed at 1)
+nrg = repmat([0.1 10], ng, 1);
+if isfield(mc, 'disp_noise_range') && numel(mc.disp_noise_range) == 2, nrg = repmat(mc.disp_noise_range(:)', ng, 1); end
+if isfield(mc, 'disp_noise_range') && size(mc.disp_noise_range, 2) == 2 && size(mc.disp_noise_range, 1) == ng, nrg = mc.disp_noise_range; end
 Lfun = @(c, lam) -0.5*sum(c ./ lam.^2) - nh_*sum(nwv .* log(lam));
-lam = [1 1];
+lam = ones(1, ng);
 if nh_, for wv = find(nwv > 0), lam(wv) = exp(log(nrg(wv, 1)) + (log(nrg(wv, 2)) - log(nrg(wv, 1)))*rand); end, end
 while true
     m = lr_common('draw_prior', cfg, mc);
@@ -56,7 +68,7 @@ nsave = floor((nit - burn)/thin); k = 0;
 out.vsv = zeros(numel(zplot), nsave); out.vsh = out.vsv; out.xi = out.vsv;
 out.kv = zeros(nsave, 1); out.kx = out.kv; out.L = zeros(nit, 1);
 out.CL = zeros(numel(Tdisp), nm, nsave); out.CR = out.CL; nacc = 0; out.xs = NaN(nsave, 1); out.ss = NaN(nsave, 2);
-out.lam = NaN(nsave, 2); out.chi2 = NaN(nsave, 2);
+out.lam = NaN(nsave, ng); out.chi2 = NaN(nsave, ng);
 for it = 1:nit
     [mn, okp] = lr_common('propose', S.m, cfg, mc, 1);
     if okp
@@ -86,4 +98,13 @@ for it = 1:nit
     end
 end
 out.acc = nacc/nit;
+end
+
+function c = chi_groups(S, CLd, CRd, sL, sR, iLg, iRg, w)
+% chi^2 per data group (weights w = [wL wR])
+c = zeros(1, numel(iLg));
+for g = 1:numel(iLg)
+    i = iLg{g}; j = iRg{g};
+    c(g) = w(1)*sum(((S.CL(i) - CLd(i)) ./ (sL(i).*CLd(i))).^2) + w(2)*sum(((S.CR(j) - CRd(j)) ./ (sR(j).*CRd(j))).^2);
+end
 end
