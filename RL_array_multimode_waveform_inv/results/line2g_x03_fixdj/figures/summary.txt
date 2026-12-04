@@ -1,0 +1,45 @@
+Run _line2g_x03_fixdj: 10 chains/ensembles, 1500 saved samples
+reference updated at the end of burn-in (RLinv_step1_s1AN_x03_upd_line2g_x03_fixdj, mean of 300 late burn-in samples); log L(true) 64509.8 -> 65410.9
+  logL change of the end-of-burn-in states [254 369 300 -205 643 417 553 382 478 276]
+vsv : R-hat median 1.69 max 2.47 | truth in 5-95%:  75% | mean|err| 0.024 | chain-mean spread 0.017 | 5-95 width 0.068
+vsh : R-hat median 1.88 max 4.32 | truth in 5-95%:  57% | mean|err| 0.053 | chain-mean spread 0.031 | 5-95 width 0.118
+xi  : R-hat median 1.70 max 2.96 | truth in 5-95%:  61% | mean|err| 0.018 | chain-mean spread 0.011 | 5-95 width 0.042
+Love phase velocity R-hat max per mode: [2.23 3.52 2.34 2.53]
+Rayleigh phase velocity R-hat max per mode: [1.83 2.62 1.86 1.73]
+posterior median logL per chain: [64195 64496 64143 64182 63956 64279 64115 64596 64763 64344] | true model 65410.9
+interior control points: Vsv median 6 (5-95%: 5-10); xi median 4 (5-95%: 0-6)
+priors: smoothness smooth_sig [0.0002 0.0002] (vsv_vsh, per 10 km); reference Vsv vsv_ref_sig -1 km/s (per 10 km; 0 = off)
+priors: xi uniform 0.85-1.15; xi toward 1 with xi_ref_sig 0 (per 10 km; 0 = off)
+priors: xi strength sampled (hierarchical): sigma_xi median 0.043 [5-95%: 0.032-0.057]
+single surface-wave window per wave type: noise slots (L, L, R, R) tied
+noise correlation r (L ovt, L fund, R ovt, R fund): posterior [0.83 0.83 0.97 0.97] +- [0.14 0.14 0.03 0.03] | empirical [0.66 0.66 0.66 0.66]
+noise sigma / sigma_true: [2.29 2.29 3.73 3.73]
+xi band averages (depth below seafloor): posterior mean [5-95%] | true | reference
+    7- 60 km: 1.055 [1.033-1.080] | 1.077 | 1.026
+   60-160 km: 1.053 [1.039-1.070] | 1.064 | 1.001
+  160-250 km: 1.035 [1.018-1.047] | 1.001 | 0.999
+  250-350 km: 1.006 [0.993-1.017] | 1.001 | 1.000
+dispersion data sets (joint term): posterior mean prediction - data, in data errors; true - data; error scale (median)
+  love_ant_b0 (Love branch 0, own kernels): T [5 5.15 5.3 5.47 5.65 5.83 6.03 6.25 6.48 6.73 7] s
+    data c [4.057 4.115 4.182 4.183 4.183 4.2 4.23 4.275 4.325 4.323 4.342] km/s | posterior mean [4.103 4.121 4.14 4.16 4.181 4.203 4.226 4.249 4.273 4.299 4.325] | true [4.112 4.13 4.15 4.171 4.192 4.215 4.239 4.263 4.288 4.314 4.341]
+    (posterior mean - data)/sd [2.2 0.3 -2 -1.1 -0.1 0.1 -0.2 -1.2 -2.4 -1.1 -0.8] | (true - data)/sd [2.7 0.7 -1.5 -0.6 0.5 0.7 0.4 -0.5 -1.7 -0.4 -0] | posterior mean - true [-0.21 -0.23 -0.24 -0.26 -0.27 -0.29 -0.31 -0.32 -0.35 -0.37 -0.39] % | error scale 1.63
+  rayleigh_ant_b1 (Rayleigh branch 1, own kernels): T [5 5.26 5.56 5.88 6.25 6.67 7.14 7.69 8.33 9.09 10] s
+    data c [3.523 3.624 3.688 3.736 3.84 3.909 3.938 4.048 4.07 4.098 4.234] km/s | posterior mean [3.544 3.624 3.697 3.764 3.827 3.888 3.946 4.004 4.063 4.128 4.211] | true [3.552 3.633 3.705 3.773 3.835 3.895 3.952 4.008 4.065 4.129 4.211]
+    (posterior mean - data)/sd [1.2 -0 0.5 1.5 -0.6 -1.1 0.4 -2.2 -0.3 1.5 -1.1] | (true - data)/sd [1.6 0.5 0.9 1.9 -0.2 -0.8 0.7 -2 -0.2 1.5 -1.1] | posterior mean - true [-0.22 -0.23 -0.24 -0.23 -0.21 -0.18 -0.14 -0.1 -0.05 -0.02 -0] % | error scale 1.28
+  rayleigh_ant_b0 (Rayleigh branch 0, own kernels): T [13 13.7 14.4 15.3 16.2 17.3 18.6 20] s
+    data c [2.976 3.346 3.612 3.724 3.858 3.903 3.951 3.975] km/s | posterior mean [3.018 3.328 3.576 3.737 3.841 3.91 3.96 3.996] | true [3.021 3.33 3.576 3.737 3.84 3.91 3.959 3.997]
+    (posterior mean - data)/sd [2.8 -1.1 -2.1 0.7 -0.9 0.4 0.4 1.1] | (true - data)/sd [3 -1 -2.1 0.7 -1 0.3 0.4 1.1] | posterior mean - true [-0.1 -0.06 -0 0.02 0.02 0.01 0 -0] % | error scale 1.51
+final posterior (all ensembles pooled, 1500 samples): figs_line2g_x03_fixdj/posterior_summary_line2g_x03_fixdj.mat
+interior control points (pooled): Vsv mean 6.6 median 6, 95% 5-12, R-hat 2.04; xi mean 3.6 median 4, 95% 0-6, R-hat 1.71
+nuisance parameters vs truth (posterior mean - true; z = that / posterior std; tau truth = projection of the MINEOS path delay;
+  tau after removing whole-cycle shifts k 2 pi/w, which leave the waveforms unchanged)
+  branch 0: records with the recovered tau shifted by whole cycles: 0 of 2 (k = []); fit at the true structure: 0
+  branch 1: records with the recovered tau shifted by whole cycles: 0 of 2 (k = []); fit at the true structure: 0
+  branch 2: records with the recovered tau shifted by whole cycles: 0 of 2 (k = []); fit at the true structure: 0
+  branch 3: records with the recovered tau shifted by whole cycles: 0 of 2 (k = []); fit at the true structure: 0
+  tau constant  (s): rms error by branch [0.55 0.59 0.61 0.6] | truth in 5-95% [0 0 0 0] % | rms z [43699.4 2735412 2725673 5315641.6]
+  tau linear    (s): rms error by branch [2.14 1.25 0.38 0.89] | truth in 5-95% [0 0 0 0] % | rms z [149001.7 5703194.3 1924878 11973443.4]
+  tau quadratic (s): rms error by branch [1.42 1.81 0.46 0.57] | truth in 5-95% [0 0 0 0] % | rms z [69660.8 5620587.4 1953439.5 5350958.3]
+  dth constant  (deg): rms error by branch [0 0 0 0] | truth in 5-95% [50 0 50 0] % | rms z [1.9 5 3.4 3.2]
+  dth linear    (deg): rms error by branch [0 0 0 0] | truth in 5-95% [50 0 50 50] % | rms z [1.2 6.5 2.7 2.9]
+  B (vs fit at the true structure): rms |B| difference by branch [0.04;0.06;0.05;0.07] | rms phase difference [1;4;5;2] deg
