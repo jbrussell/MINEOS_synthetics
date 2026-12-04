@@ -66,8 +66,8 @@ Vsv mean |err| 0.027, Vsh 0.065, xi 0.024; chain-mean spread Vsv 0.017 (lowest o
 5-95 % width Vsv 0.073, Vsh 0.125, xi 0.048.
 Dispersion sets (posterior mean - true; error scale): Love 5-7 s -0.18..-0.41 % (1.52), Rayleigh b1 5-10 s
 -0.17..-0.01 % (1.31), Rayleigh b0 13-20 s -0.06..+0.04 % (1.53). Fundamental Love 20-30 s ~0.5 % fast.
-Tau: whole-cycle shifts in 2 of 8 records (branch 0, k = -1, +1; tau_sampled: 4 of 8); rms tau error after removing
-them 0.5-2.5 s for branches 1-3 constant terms (tau_sampled 4.8-8.1 s), 13.6 s for branch 0.
+Tau: whole-cycle shifts in 2 of 8 records (branch 0, k = -1, +1; line2g_x03_tau: 4 of 8); rms tau error after removing
+them 0.5-2.5 s for branches 1-3 constant terms (line2g_x03_tau 7.5-10.8 s), 13.6 s for branch 0.
 Reading: the start at the reference with jittered hot chains keeps the ensembles together (lowest chain-mean
 spread, single bands in most dispersion panels) and gives an accepted reference update with tau sampled, and tau is
 recovered much better. But the ensembles agree on a biased answer: Love fundamental too slow at 5-7 s and too fast
