@@ -93,6 +93,10 @@ mc.etamin = og('etamin', 0.80); mc.etamax = og('etamax', 1.05);
 mc.p_eta = og('p_eta', 0.2); mc.step_eta = og('step_eta', 0.01);
 mc.step_vs = 0.03; mc.step_xi = 0.01; mc.step_z = 10;
 mc.p_block = og('p_block', 0); mc.block_step = og('block_step', 1); mc.block_w = og('block_w', 40);   % block moves (lr_common 'propose', move 5)
+mc.p_joint = og('p_joint', 0);              % learned joint Vsv + xi move (joint_move.m; PT sampler): fraction of the structural moves
+mc.joint_ng = og('joint_ng', 35); mc.joint_win = og('joint_win', 300); mc.joint_start = og('joint_start', 50);
+mc.joint_every = og('joint_every', 50); mc.joint_nmin = og('joint_nmin', 100); mc.joint_J = og('joint_J', 4);
+mc.joint_step = og('joint_step', 1); mc.joint_acc = og('joint_acc', 0.3);
 mc.step_tau = 0.4; mc.step_dth = 0.25; mc.step_lsig = 0.05; mc.step_rho = 0.02;
 mc.rhomax = 0.98;                            % U[0, rhomax] prior on correlation
 mc.tau_prior = og('tau_prior', 15); mc.dth_prior = og('dth_prior', 5); mc.sb = og('sb', 0.4);

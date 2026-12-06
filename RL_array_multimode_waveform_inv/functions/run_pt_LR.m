@@ -131,6 +131,14 @@ sv.dthc = zeros(nrec, nm, Ka, nsave);                      % all arrival-angle c
 sv.L = zeros(pt.nit, 1);
 info.T = pt.T; info.swap = zeros(max(K-1, 1), 2); info.Ltrace = zeros(pt.nit, K);
 info.acc = zeros(3, 5, 2);                % [vsv; xi; eta] x [b d m v k(block)] x [tried acc]
+% learned joint Vsv + xi move (joint_move.m; mc.p_joint > 0): learned during
+% the burn-in (it <= jlast), frozen afterwards; a run continued from earlier
+% states (S0) takes over their learned move
+jcon = isfield(mc, 'p_joint') && ~isempty(mc.p_joint) && mc.p_joint > 0;
+if jcon
+    info.jc = joint_move('init', cfg, mc);
+    if ~isempty(S0) && isfield(S0{1}, 'jc') && ~isempty(S0{1}.jc), info.jc = S0{1}.jc; end
+end
 isv = 0; tic;
 fprintf('PT %d: %d temperature(s), T = %s, relinearization every %d iteration(s)\n', ...
     ie, K, mat2str(round(pt.T*100)/100), relin);
@@ -205,10 +213,18 @@ for it = it0:pt.nit
             end
         end
         % ---------- structural move ----------
-        [mn, okp, set, mv] = lr_common('propose', s.m, cfg, mc, Tk);
-        is = find(strcmp(set, {'vsv', 'xi', 'eta'}));
+        usej = jcon && ~isempty(info.jc.E) && rand < mc.p_joint;
+        if usej                                  % learned joint Vsv + xi move (joint_move.m)
+            [mn, okp] = joint_move('propose', s.m, info.jc, cfg, mc, Tk); is = 0; mv = 0;
+        else
+            [mn, okp, set, mv] = lr_common('propose', s.m, cfg, mc, Tk);
+            is = find(strcmp(set, {'vsv', 'xi', 'eta'}));
+        end
         if okp
-            if k == 1, info.acc(is, mv, 1) = info.acc(is, mv, 1) + 1; end
+            if k == 1
+                if usej, info.jc.ntry = info.jc.ntry + 1; info.jc.wtry = info.jc.wtry + 1;
+                else, info.acc(is, mv, 1) = info.acc(is, mv, 1) + 1; end
+            end
             % xi changes Vsh, which both Love and Rayleigh waves see: recompute both
             which = 'both'; rr = 1:nrec;
             [Sn, ok] = lr_common('disp', s, mn, cfg, Tdisp, fb, nm, which);
@@ -221,7 +237,10 @@ for it = it0:pt.nit
                 dlp = lr_common('logprior', mn, cfg, mc) - lr_common('logprior', s.m, cfg, mc);
                 if log(rand) < (sum(Ln) - sum(s.Le)) / Tk + dlp      % smoothness prior untempered
                     Sn.G = Gn; Sn.Le = Ln; Sn.xh = Xn; Sn.lin = s.lin; s = Sn;
-                    if k == 1, info.acc(is, mv, 2) = info.acc(is, mv, 2) + 1; end
+                    if k == 1
+                        if usej, info.jc.nacc = info.jc.nacc + 1; info.jc.wacc = info.jc.wacc + 1;
+                        else, info.acc(is, mv, 2) = info.acc(is, mv, 2) + 1; end
+                    end
                 end
             end
         end
@@ -264,6 +283,14 @@ for it = it0:pt.nit
     end
     % ---------- save the T = 1 state ----------
     s = S{1}; sv.L(it) = sum(s.Le);
+    if jcon                                      % learn the joint move from the T = 1 states (burn-in only)
+        info.jc = joint_move('learn', info.jc, s, cfg, mc, it, it <= jlast);
+        if mod(it, mc.joint_every) == 0 && it <= jlast && ~isempty(info.jc.hist) && info.jc.hist(end, 1) == it
+            h = info.jc.hist(end, :);
+            fprintf('PT %d  it %5d  joint Vsv+xi move: %d states, lam1 %.3g, lam2 %.3g, step %.3g, acceptance %.0f %%\n', ...
+                ie, it, h(2), h(3), h(4), h(5), 100*h(6));
+        end
+    end
     if it > pt.burn && mod(it - pt.burn, pt.thin) == 0
         isv = isv + 1;
         pr = lr_common('profiles', s, zplot, cfg);
@@ -305,6 +332,12 @@ if any(info.acc(3,:,1))
     fprintf('PT %d: eta acceptance (b/d/m/v/k) %s %%\n', ie, mat2str(round(100*squeeze(info.acc(3,:,2)./max(info.acc(3,:,1),1)))));
 end
 S = cellfun(@(x) rmfield(x, {'G', 'xh', 'M'}), S, 'uniformoutput', false);
+if jcon                                          % carry the learned (frozen) move to a continuation
+    info.jc.frozen = true;
+    for k = 1:K, S{k}.jc = info.jc; end
+    fprintf('PT %d: joint Vsv+xi move acceptance %.0f %% (%d tried, T = 1), step %.3g\n', ie, ...
+        100*info.jc.nacc/max(info.jc.ntry, 1), info.jc.ntry, info.jc.step);
+end
 end
 
 function s = local_dl(s, ng)

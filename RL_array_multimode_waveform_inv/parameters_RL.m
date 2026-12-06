@@ -300,6 +300,15 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   pivot depth, pattern tilt (+1 above / -1 below), shallow block or deep block;
     ...                                  %   for trade-off ridges between depths. 0 = off (one-point moves only)
     'block_step', 1, 'block_w', 40, ...  % block moves: step = block_step x step_vs / step_xi; ramp width across the pivot (km)
+    'p_joint', 0, ...                    % fraction of the structural moves that are LEARNED JOINT Vsv + xi moves (joint_move.m;
+    ...                                  %   PT sampler): the covariance of the T = 1 [Vsv; xi] profiles on joint_ng depths
+    ...                                  %   (last joint_win states from iteration joint_start on, every joint_every
+    ...                                  %   iterations once joint_nmin states are in) is learned in the burn-in; moves
+    ...                                  %   along one of its joint_J leading eigenvectors, step adapted toward an acceptance
+    ...                                  %   of joint_acc; all frozen after the burn-in (and carried into the sampling run).
+    ...                                  %   For the xi trade-off ridge, which is flat only when Vsv follows xi. 0 = off
+    'joint_ng', 35, 'joint_win', 300, 'joint_start', 50, 'joint_every', 50, 'joint_nmin', 100, ...
+    'joint_J', 4, 'joint_step', 1, 'joint_acc', 0.3, ...
     'start_true', false, ...             % oracle start test: the 'reference' of pt_start is the true model (the
     ...                                  %   priors and the linearization stay at the step-1 reference)
     'thin',     5, ...                   % save every thin-th iteration after burn-in (both samplers; T = 1 only for
