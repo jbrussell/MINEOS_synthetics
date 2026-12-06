@@ -166,6 +166,12 @@ opt = opt_defaults(opt, struct( ...
     'ckpt_every', 100, ...               % checkpoint every this many iterations (resume after an interruption)
     'jump_every', 100, ...               % every this many burn-in iterations, try moving each tau_n(w) by one
     ...                                  %   cycle at the short periods and keep it if log L improves (0 = off)
+    'jumpd_every', 0, ...                % every this many burn-in iterations, the joint tau-cycle / arrival-angle check
+    ...                                  %   (cycle_jump_dth.m): per record and branch, tau_n +- one cycle at the short or long
+    ...                                  %   periods (or unchanged) combined with dth_n restarted at its current value, at the
+    ...                                  %   fundamental branch's value or at zero, jumpd_ngn Gauss-Newton steps each, the best
+    ...                                  %   kept if log L improves (0 = off; cost ~ 14 x (jumpd_ngn+1) likelihoods per branch)
+    'jumpd_ngn', 2, ...                  % Gauss-Newton steps per candidate of that check
     'eta_free', false, ...               % eta: false = held at the reference model; true = a free
     ...                                  %   B-spline profile (prior U[etamin, etamax], default 0.80-1.05)
     'update_ref', 'lin', ...             % 'lin' (default): only the MINEOS linearization of the dispersion is

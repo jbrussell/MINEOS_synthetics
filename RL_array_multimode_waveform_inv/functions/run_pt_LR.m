@@ -45,7 +45,9 @@ Kb = size(cfg.Phi, 2); Ka = size(cfg.Psi, 2); Kt = size(cfg.Psit, 2);
 relin = max(1, round(mc.relin));
 jev = 0; if isfield(mc, 'jump_every') && ~isempty(mc.jump_every), jev = round(mc.jump_every); end
 jlast = pt.burn; if isfield(pt, 'jump_last'), jlast = pt.jump_last; end
+jdev = 0; if isfield(mc, 'jumpd_every') && ~isempty(mc.jumpd_every), jdev = round(mc.jumpd_every); end   % cycle_jump_dth
 info.jumps = zeros(0, 3);                         % [iteration, temperature index, accepted changes]
+info.jumpsd = zeros(0, 3);                        % cycle_jump_dth: [iteration, temperature index, accepted changes]
 lay = @(lr) spec_layout(lr, nm, Kb, Ka, mc.sb, mc.taup, mc.dthp);
 % joint dispersion term (cfg.s2d: dispersion data sets, s2d_setup.m): its
 % log-likelihood is s.Le(nrec+1), so every sum(s.Le) (acceptance, swaps, traces)
@@ -187,6 +189,19 @@ for it = it0:pt.nit
             info.jumps(end+1, :) = [it, k, nj];
             if k == 1 && nj > 0
                 fprintf('PT %d  it %5d  cycle-skip check: %d time-shift change(s) kept (T = 1)\n', ie, it, nj);
+            end
+        end
+        % ---------- joint tau-cycle / arrival-angle check (burn-in; cycle_jump_dth) ----------
+        if jdev > 0 && it <= jlast && mod(it, jdev) == 0
+            nj = 0;
+            for r = 1:nrec
+                [s.lin{r}, s.Le(r), s.G{r}, s.xh{r}, a] = cycle_jump_dth(rec(r), s.Cf{wave(r)}, s.lin{r}, ...
+                    s.Le(r), s.G{r}, s.xh{r}, cfg, s.sig, s.rho, mc, nm);
+                nj = nj + a;
+            end
+            info.jumpsd(end+1, :) = [it, k, nj];
+            if k == 1 && nj > 0
+                fprintf('PT %d  it %5d  tau-cycle/arrival-angle check: %d change(s) kept (T = 1)\n', ie, it, nj);
             end
         end
         % ---------- structural move ----------

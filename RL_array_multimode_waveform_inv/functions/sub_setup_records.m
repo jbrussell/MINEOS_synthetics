@@ -111,6 +111,8 @@ mc.nuis_start = og('nuis_start', 'best');   % start of the nuisance fit: 'best' 
 mc.fcont_stages = og('fcont_stages', 4);     % stages of the frequency continuation
 mc.jump_every = og('jump_every', 100);       % cycle-skip check of tau_n(w) every jump_every burn-in iterations (0 = off; cycle_jump)
 mc.jump_tol = og('jump_tol', 0);             % log-likelihood gain required to keep a cycle change
+mc.jumpd_every = og('jumpd_every', 0);       % joint tau-cycle / arrival-angle check every jumpd_every burn-in iterations (0 = off; cycle_jump_dth)
+mc.jumpd_ngn = og('jumpd_ngn', 2);           % Gauss-Newton steps per candidate of that check
 mc.max_dtau = 2; mc.max_dth = 3;             % max step of a relinearization (s, deg)
 mc.nchains = og('nchains', 6);
 
