@@ -32,3 +32,31 @@ Result (dL relative to the unshifted state; see ridge_offline_ens*.txt):
   tiny steps; it explores locally but cannot traverse a ridge 0.03-0.09 long.
 Next test suggested: repeat with Vsv re-optimized at each shift (profile likelihood along the
 ridge); if that is flat, the move needs a joint xi + Vsv direction.
+
+----------------------------------------------------------------------------------------------
+Second test: Vsv re-fitted at each shift (ridge_offline_vs.m, ridge_offline_vs_ens*.txt)
+At each xi shift the Vsv control values (top end value and interior points; node depths and the
+bottom end fixed) are re-optimized by fminsearch on log L (waveforms + dispersion + prior, the
+nuisance held at the end state's), warm-started from the neighbouring shift; then the nuisance is
+re-fitted (5 GN updates). dL relative to the unshifted state with Vsv re-fitted:
+  shift of the 7-60 km xi    -0.02     -0.01     +0.01     +0.02     +0.04
+  ensemble 5                   -32       -12        +3        -6       -49
+  ensemble 1                  -256      -104       +67      +119      +255
+  ensemble 8                   -30        -2       -10       -51      -201
+  ensemble 4                  -130       -58       +37       +51       +14
+  (Vsv fixed, for comparison: -122..-9,983 at the same shifts)
+- With Vsv allowed to follow, the ridge is nearly flat: tens of log units over +-0.02 in shallow
+  xi (100-250 for ensemble 1), against thousands with Vsv fixed. So the ridge is real but runs
+  jointly in xi and Vsv; the Vsv changes along it are a few 0.01 km/s, mostly in the deep band
+  (e.g. ensemble 1: 160-250 km Vsv 4.475 -> 4.403 km/s for +0.04).
+- Ensembles 1 and 4 gain log L moving toward the truth (+255 at +0.04; +51 at +0.02): they are
+  not at a local maximum of the profile likelihood, only of the xi-only slice.
+- Re-fitting Vsv alone at zero shift gains +122..+428: the end states are not at their own Vsv
+  optimum either (Vsv mixes slowly as well).
+- Caveats: fminsearch did not always converge (400-560 evaluations at some points), so the
+  values are lower bounds with an optimization noise of order 10-30 log units, and a warm start
+  can carry on improving the fit, which favours shifts done later (+0.04, -0.02).
+Reading: the block move failed because it moved xi alone. A proposal along the ridge must move
+xi and Vsv together (a joint direction, e.g. from the burn-in covariance of the Vsv + xi profiles
+on a depth grid, adapted during burn-in and frozen before sampling), or follow a xi move with a
+quick Vsv re-fit (delayed rejection / conditional update).

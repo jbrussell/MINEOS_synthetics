@@ -1,0 +1,31 @@
+
+ens 8 shift +0.000: L(Vsv end state) 281811.9  L(Vsv refit) 282197.8  +nuisance refit 282228.8  (427 evals, max |dVsv| 0.128 km/s, 356 s)
+ens 8 shift +0.010: L(Vsv end state) 280840.3  L(Vsv refit) 282206.0  +nuisance refit 282218.5  (561 evals, max |dVsv| 0.180 km/s, 846 s)
+ens 8 shift +0.020: L(Vsv end state) 277582.0  L(Vsv refit) 282157.7  +nuisance refit 282177.8  (222 evals, max |dVsv| 0.183 km/s, 1036 s)
+ens 8 shift +0.040: L(Vsv end state) 264345.7  L(Vsv refit) 282008.4  +nuisance refit 282027.6  (328 evals, max |dVsv| 0.183 km/s, 1325 s)
+ens 8 shift -0.010: L(Vsv end state) 280468.3  L(Vsv refit) 282198.5  +nuisance refit 282226.8  (191 evals, max |dVsv| 0.126 km/s, 1491 s)
+ens 8 shift -0.020: L(Vsv end state) 276779.3  L(Vsv refit) 282177.4  +nuisance refit 282198.7  (298 evals, max |dVsv| 0.129 km/s, 1731 s)
+
+ensemble 8 (1731 s); dL relative to the unshifted state with Vsv re-fitted
+   shift   xi 7-60  60-160 160-250   Vsv 7-60  60-160 160-250   dL Vsv fixed   dL Vsv refit   +nuis refit
+  -0.020    1.090   1.051   1.008     4.650   4.330   4.333       -5418.6         -20.4         -30.1
+  -0.010    1.098   1.051   1.003     4.652   4.329   4.321       -1729.5           0.7          -2.0
+  +0.000    1.106   1.051   0.999     4.654   4.325   4.314        -385.9           0.0           0.0
+  +0.010    1.113   1.051   0.994     4.656   4.333   4.303       -1357.5           8.2         -10.2
+  +0.020    1.121   1.051   0.990     4.658   4.331   4.292       -4615.8         -40.1         -51.0
+  +0.040    1.137   1.051   0.981     4.661   4.326   4.272      -17852.1        -189.5        -201.2
+ens 4 shift +0.000: L(Vsv end state) 281180.9  L(Vsv refit) 281303.0  +nuisance refit 281309.1  (290 evals, max |dVsv| 0.053 km/s, 255 s)
+ens 4 shift +0.010: L(Vsv end state) 279547.0  L(Vsv refit) 281338.0  +nuisance refit 281346.1  (189 evals, max |dVsv| 0.052 km/s, 420 s)
+ens 4 shift +0.020: L(Vsv end state) 274459.1  L(Vsv refit) 281351.6  +nuisance refit 281359.8  (192 evals, max |dVsv| 0.052 km/s, 585 s)
+ens 4 shift +0.040: L(Vsv end state) 254108.6  L(Vsv refit) 281311.6  +nuisance refit 281323.1  (184 evals, max |dVsv| 0.084 km/s, 734 s)
+ens 4 shift -0.010: L(Vsv end state) 279304.1  L(Vsv refit) 281251.3  +nuisance refit 281251.6  (217 evals, max |dVsv| 0.053 km/s, 902 s)
+ens 4 shift -0.020: L(Vsv end state) 273854.8  L(Vsv refit) 281175.0  +nuisance refit 281179.5  (311 evals, max |dVsv| 0.049 km/s, 1059 s)
+
+ensemble 4 (1059 s); dL relative to the unshifted state with Vsv re-fitted
+   shift   xi 7-60  60-160 160-250   Vsv 7-60  60-160 160-250   dL Vsv fixed   dL Vsv refit   +nuis refit
+  -0.020    1.039   1.032   1.070     4.619   4.329   4.389       -7448.2        -128.0        -129.6
+  -0.010    1.047   1.031   1.062     4.621   4.332   4.380       -1998.9         -51.7         -57.5
+  +0.000    1.056   1.030   1.054     4.623   4.329   4.375        -122.1           0.0           0.0
+  +0.010    1.064   1.028   1.047     4.625   4.324   4.370       -1756.0          35.0          37.0
+  +0.020    1.073   1.027   1.039     4.628   4.321   4.366       -6843.9          48.6          50.8
+  +0.040    1.089   1.024   1.024     4.631   4.315   4.362      -27194.4           8.6          14.0
