@@ -60,7 +60,7 @@ sv.tau = zeros(nrec, nm, nsave); sv.dth = sv.tau;
 sv.tauc = zeros(nrec, nm, Kt, nsave);   % all time-shift coefficients
 sv.dthc = zeros(nrec, nm, Ka, nsave);   % all arrival-angle coefficients
 sv.L = zeros(mc.nit, 1);
-acc = zeros(3, 4, 2);                   % [vsv; xi; eta] x [b d m v] x [tried acc]
+acc = zeros(3, 5, 2);                   % [vsv; xi; eta] x [b d m v k(block)] x [tried acc]
 accn = [0 0]; isv = 0; tic;
 fprintf('chain %d: start with %d interior Vsv and %d xi control points\n', ic, numel(m.V.zc), numel(m.X.zc));
 
@@ -134,10 +134,10 @@ for it = 1:mc.nit
 end
 sv.acc = acc; sv.accn = accn;
 st = rmfield(st, 'M'); st.dth = st.dthc(:,:,1); st.tau = st.tauc(:,:,1);
-fprintf('chain %d done: acceptance (b/d/m/v) Vsv %s %%, xi %s %%, nuisance %.0f%%\n', ic, ...
+fprintf('chain %d done: acceptance (b/d/m/v/k) Vsv %s %%, xi %s %%, nuisance %.0f%%\n', ic, ...
     mat2str(round(100*squeeze(acc(1,:,2)./max(acc(1,:,1),1)))), ...
     mat2str(round(100*squeeze(acc(2,:,2)./max(acc(2,:,1),1)))), 100*accn(2)/accn(1));
 if any(acc(3,:,1))
-    fprintf('chain %d: eta acceptance (b/d/m/v) %s %%\n', ic, mat2str(round(100*squeeze(acc(3,:,2)./max(acc(3,:,1),1)))));
+    fprintf('chain %d: eta acceptance (b/d/m/v/k) %s %%\n', ic, mat2str(round(100*squeeze(acc(3,:,2)./max(acc(3,:,1),1)))));
 end
 end

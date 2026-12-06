@@ -128,7 +128,7 @@ sv.tauc = zeros(nrec, nm, Kt, nsave);                      % all time-shift coef
 sv.dthc = zeros(nrec, nm, Ka, nsave);                      % all arrival-angle coefficients
 sv.L = zeros(pt.nit, 1);
 info.T = pt.T; info.swap = zeros(max(K-1, 1), 2); info.Ltrace = zeros(pt.nit, K);
-info.acc = zeros(3, 4, 2);                % [vsv; xi; eta] x [b d m v] x [tried acc]
+info.acc = zeros(3, 5, 2);                % [vsv; xi; eta] x [b d m v k(block)] x [tried acc]
 isv = 0; tic;
 fprintf('PT %d: %d temperature(s), T = %s, relinearization every %d iteration(s)\n', ...
     ie, K, mat2str(round(pt.T*100)/100), relin);
@@ -282,12 +282,12 @@ st = rmfield(S{1}, {'M', 'G', 'Le', 'xh'});
 i0 = max(1, isv-20);
 st.tauc = mean(sv.tauc(:,:,:,i0:isv), 4); st.dthc = mean(sv.dthc(:,:,:,i0:isv), 4);
 st.tau = st.tauc(:,:,1); st.dth = st.dthc(:,:,1);
-fprintf('PT %d done: acceptance (b/d/m/v) Vsv %s %%, xi %s %%, swap acceptance %s %%\n', ie, ...
+fprintf('PT %d done: acceptance (b/d/m/v/k) Vsv %s %%, xi %s %%, swap acceptance %s %%\n', ie, ...
     mat2str(round(100*squeeze(info.acc(1,:,2)./max(info.acc(1,:,1),1)))), ...
     mat2str(round(100*squeeze(info.acc(2,:,2)./max(info.acc(2,:,1),1)))), ...
     mat2str(round(100*info.swap(:,2)./max(info.swap(:,1),1))'));
 if any(info.acc(3,:,1))
-    fprintf('PT %d: eta acceptance (b/d/m/v) %s %%\n', ie, mat2str(round(100*squeeze(info.acc(3,:,2)./max(info.acc(3,:,1),1)))));
+    fprintf('PT %d: eta acceptance (b/d/m/v/k) %s %%\n', ie, mat2str(round(100*squeeze(info.acc(3,:,2)./max(info.acc(3,:,1),1)))));
 end
 S = cellfun(@(x) rmfield(x, {'G', 'xh', 'M'}), S, 'uniformoutput', false);
 end

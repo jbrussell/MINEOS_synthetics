@@ -289,6 +289,11 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   'refT1_TNjitter' (T = 1 at the reference, hotter ones at the reference
     ...                                  %   with control-point values perturbed by N(0, pt_jitter))
     'pt_start_k', 8, 'pt_jitter', [0.05 0.02], ...   % [Vsv (km/s), xi] std of the jitter
+    'p_block', 0, ...                    % fraction of the structural moves that are block moves (lr_common 'propose' move 5):
+    ...                                  %   all values of the Vsv or xi profile change together by a*g(z) about a random
+    ...                                  %   pivot depth, pattern tilt (+1 above / -1 below), shallow block or deep block;
+    ...                                  %   for trade-off ridges between depths. 0 = off (one-point moves only)
+    'block_step', 1, 'block_w', 40, ...  % block moves: step = block_step x step_vs / step_xi; ramp width across the pivot (km)
     'start_true', false, ...             % oracle start test: the 'reference' of pt_start is the true model (the
     ...                                  %   priors and the linearization stay at the step-1 reference)
     'thin',     5, ...                   % save every thin-th iteration after burn-in (both samplers; T = 1 only for

@@ -25,7 +25,18 @@ function varargout = lr_common(action, varargin)
 % reference model's everywhere (set mc.p_xi = 0, mc.kxmax = 0).
 % Moves (xi with prob p_xi, eta with p_eta if free, Vsv otherwise):
 % 1 birth, 2 death, 3 move of an interior point, 4 value change of an
-% interior point or the top end.
+% interior point or the top end; with mc.p_block > 0, a fraction p_block
+% of the moves are instead
+% 5 block move: every value of the chosen profile (interior points and the
+% free top end) changes together by a*g(z), a ~ N(0, (block_step*step*T^0.25)^2),
+% where g is one of three patterns about a pivot depth zp ~ U(zmin, zmax),
+% chosen with equal probability: (above, below) = (+1, -1) (tilt: shallow and
+% deep change in opposite directions), (+1, 0) (shallow block) or (0, +1)
+% (deep block), with a linear ramp of width block_w (km) across zp. The
+% pivot and pattern are drawn independently of the state and a and -a are
+% equally likely, so the proposal is symmetric (no proposal ratio, and the
+% dimension does not change). Aimed at trade-off ridges between depths
+% (e.g. shallow vs deep xi), which one-point moves cross only slowly.
 % Births draw from the prior and deaths pick uniformly, so without the
 % smoothness prior every allowed move is accepted on the likelihood ratio
 % alone.
@@ -138,6 +149,7 @@ switch action
             kmax = mc.kvmax;
         end
         k = numel(P.zc); mv = randi(4);
+        if isfield(mc, 'p_block') && mc.p_block > 0 && rand < mc.p_block, mv = 5; end
         switch mv
             case 1  % birth (rejected if it would give kx > kv)
                 if k >= kmax, ok = false; else
@@ -154,6 +166,14 @@ switch action
                 i = randi(k + 1);
                 if i <= k, P.vc(i) = P.vc(i) + sv*sc*randn; ok = P.vc(i) > vmin && P.vc(i) < vmax;
                 else, P.ev(1) = P.ev(1) + sv*sc*randn; ok = P.ev(1) > vmin && P.ev(1) < vmax; end
+            case 5  % block move of all values (top end and interior points) along a depth pattern
+                pat = [1 -1; 1 0; 0 1]; g2 = pat(randi(3), :);
+                zp = cfg.zmin + (cfg.zmax - cfg.zmin)*rand; hw = mc.block_w/2;
+                gz = @(z) g2(1) + (g2(2) - g2(1))*min(max((z - (zp - hw))/max(2*hw, eps), 0), 1);
+                a = mc.block_step*sv*sc*randn;
+                P.ev(1) = P.ev(1) + a*gz(cfg.zmin);
+                if k > 0, P.vc = P.vc + a*gz(P.zc); end
+                ok = all([P.ev(1); P.vc(:)] > vmin) && all([P.ev(1); P.vc(:)] < vmax);
         end
         switch set, case 'xi', m.X = P; case 'eta', m.E = P; otherwise, m.V = P; end
         varargout = {m, ok, set, mv};

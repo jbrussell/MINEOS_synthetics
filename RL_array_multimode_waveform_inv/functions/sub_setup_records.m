@@ -92,6 +92,7 @@ mc.kemin = 0; mc.kemax = og('kemax', 15);
 mc.etamin = og('etamin', 0.80); mc.etamax = og('etamax', 1.05);
 mc.p_eta = og('p_eta', 0.2); mc.step_eta = og('step_eta', 0.01);
 mc.step_vs = 0.03; mc.step_xi = 0.01; mc.step_z = 10;
+mc.p_block = og('p_block', 0); mc.block_step = og('block_step', 1); mc.block_w = og('block_w', 40);   % block moves (lr_common 'propose', move 5)
 mc.step_tau = 0.4; mc.step_dth = 0.25; mc.step_lsig = 0.05; mc.step_rho = 0.02;
 mc.rhomax = 0.98;                            % U[0, rhomax] prior on correlation
 mc.tau_prior = og('tau_prior', 15); mc.dth_prior = og('dth_prior', 5); mc.sb = og('sb', 0.4);
