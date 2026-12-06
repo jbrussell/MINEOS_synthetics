@@ -309,6 +309,15 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   For the xi trade-off ridge, which is flat only when Vsv follows xi. 0 = off
     'joint_ng', 35, 'joint_win', 300, 'joint_start', 50, 'joint_every', 50, 'joint_nmin', 100, ...
     'joint_J', 4, 'joint_step', 1, 'joint_acc', 0.3, ...
+    'joint_mode', 'cov', ...             % joint move directions: 'cov' (covariance of recent states, above), 'hess' (the
+    ...                                  %   local trade-off worked out by the sampler: finite-difference Hessian of the
+    ...                                  %   log-posterior of the T = 1 state in joint_hess_nb hat functions of depth for
+    ...                                  %   Vsv and xi, at iteration joint_hess_start and every joint_hess_every after it;
+    ...                                  %   all its eigenvectors with their Laplace widths; 1 + 2nb + nb(2nb+1) likelihoods
+    ...                                  %   each, 66 for nb = 5) or 'both'
+    'joint_nT', 1, ...                   % 'cov': pool the states of the joint_nT coolest temperatures (1 = T = 1 only)
+    'joint_hess_nb', 5, 'joint_hess_h', [0.005 0.002], ...   % 'hess': basis size; finite-difference steps [Vsv km/s, xi]
+    'joint_hess_start', 150, 'joint_hess_every', 150, ...
     'start_true', false, ...             % oracle start test: the 'reference' of pt_start is the true model (the
     ...                                  %   priors and the linearization stay at the step-1 reference)
     'thin',     5, ...                   % save every thin-th iteration after burn-in (both samplers; T = 1 only for

@@ -8,83 +8,159 @@ function varargout = joint_move(action, varargin)
 % of log-likelihood units. One-point moves and the xi-only block moves
 % (lr_common move 5) therefore cannot travel along it.
 %
-% The move learns the joint covariance of the T = 1 Vsv and xi profiles
-% during the burn-in and proposes along its leading eigenvectors:
-%   p = [Vsv(zg) / step_vs; xi(zg) / step_xi]   on mc.joint_ng depths zg
-%       between the Moho (cfg.zmin) and cfg.zmax (scaled so one unit is one
-%       ordinary value step of each profile)
-%   C = covariance of the last mc.joint_win T = 1 states (from iteration
-%       mc.joint_start on), recomputed every mc.joint_every iterations
-%   proposal: d = a e_j, j uniform over the mc.joint_J leading eigenvectors
-%       e_j of C (eigenvalue lam_j), a ~ N(0, (step sqrt(lam_j) T^0.25)^2);
-%       the Vsv and xi control values (interior points and the free top end)
-%       change by d interpolated at their depths. Node depths, numbers and the
-%       fixed bottom values do not change.
-%   step: adapted at every update toward an acceptance of mc.joint_acc
-%       (T = 1 acceptance since the previous update).
-% Learning and adaptation run only up to the end of the burn-in (pt.jump_last,
-% default pt.burn); after that the eigenvectors, eigenvalues and step are
-% FROZEN, so the sampling-phase proposal is fixed and symmetric (a and -a are
-% equally likely, nodes fixed): no proposal ratio. The learned state (jc) is
-% carried in info.jc and in the final states (S{k}.jc), so a run continued
-% from them (D3 burn-in -> reference update -> sampling) uses the frozen move.
+% A move changes the Vsv and xi control values (interior points and the free
+% top end) together by a profile perturbation d(z) evaluated at their depths;
+% node depths, numbers and the fixed bottom values do not change. d is a
+% multiple a of one of a set of learned directions E(:, j) (j uniform),
+%   a ~ N(0, (step sqrt(lam_j) T^0.25)^2),
+% with the directions on mc.joint_ng depths zg between the Moho (cfg.zmin)
+% and cfg.zmax in scaled units p = [Vsv(zg) / step_vs; xi(zg) / step_xi].
+% The directions come from one or both of (mc.joint_mode):
+%  'cov'  : the covariance of the recent states (last mc.joint_win states per
+%           pooled temperature, from iteration mc.joint_start on), recomputed
+%           every mc.joint_every iterations; its mc.joint_J leading
+%           eigenvectors (eigenvalue lam). The states are those of the T = 1
+%           chain, or with mc.joint_nT > 1 those of the mc.joint_nT coolest
+%           temperatures pooled (the hotter chains wander further and see more
+%           of a ridge; their spread is wider, which the step adaptation
+%           absorbs).
+%  'hess' : the local trade-off worked out by the sampler: a finite-difference
+%           Hessian H of the log-posterior (log-likelihood at the state's
+%           nuisance linearization points + log-prior, i.e. exactly what a
+%           structural move is accepted on) of the current T = 1 state in a
+%           reduced basis: mc.joint_hess_nb linear hat functions of depth from
+%           zmin to zmax, for Vsv and for xi (2 nb coefficients, steps
+%           mc.joint_hess_h = [Vsv km/s, xi]); 1 + 2nb + nb(2nb+1) evaluations
+%           (66 for nb = 5), at iteration mc.joint_hess_start and every
+%           mc.joint_hess_every iterations after it. All 2nb eigenvectors of
+%           -H are used, each with its Laplace variance 1/mu (mu floored at
+%           1e-3 max(mu)): the flat directions (the joint Vsv-xi ridge) get
+%           long steps, the stiff ones short steps.
+%  'both' : the union of the two sets.
+% The step is adapted at every update (every mc.joint_every iterations)
+% toward an acceptance of mc.joint_acc (T = 1 acceptance since the previous
+% update). Learning and adaptation run only in the burn-in (pt.jump_last,
+% default pt.burn); then everything is FROZEN, so the sampling-phase proposal
+% is fixed and symmetric (a and -a equally likely, nodes fixed): no proposal
+% ratio. The learned state (jc) is carried in info.jc and in the final states
+% (S{k}.jc), so a run continued from them (D3 burn-in -> reference update ->
+% sampling) uses the frozen move. Everything is learned within the run, from
+% its own states and likelihood.
 %
-%   jc = joint_move('init', cfg, mc)
-%   jc = joint_move('learn', jc, s, cfg, mc, it, adapt)    after each iteration (T = 1 state s)
+%   jc = joint_move('init', cfg, mc, nT)            nT: number of pooled temperatures
+%   jc = joint_move('add', jc, states, cfg, mc, it) record states (cell) for 'cov'
+%   jc = joint_move('update', jc, mc, it)           recompute 'cov' directions, adapt the step
+%   [jc, nev] = joint_move('hess', jc, s, Lfun, cfg, mc, it)   'hess' directions at state s;
+%                                                   Lfun(m) = log-posterior of model m
 %   [m, ok] = joint_move('propose', m, jc, cfg, mc, T)
-%   [nt, na] = deal(jc.ntry, jc.nacc) : counters (T = 1)
 switch action
     case 'init'
-        [cfg, mc] = varargin{:};
+        [cfg, mc, nT] = varargin{:};
         ng = mc.joint_ng;
+        jc.mode = mc.joint_mode; jc.nT = nT;
         jc.zg = linspace(cfg.zmin, cfg.zmax - 1e-6, ng)';
         jc.scale = [mc.step_vs; mc.step_xi];
-        jc.buf = NaN(2*ng, mc.joint_win); jc.nbuf = 0; jc.ibuf = 0;
-        jc.E = []; jc.lam = []; jc.step = mc.joint_step;
+        jc.buf = NaN(2*ng, mc.joint_win*nT); jc.nbuf = 0; jc.ibuf = 0;
+        jc.Ec = []; jc.lc = []; jc.Eh = []; jc.lh = []; jc.E = []; jc.lam = [];
+        jc.H = []; jc.Bz = []; jc.hdir = [];
+        jc.step = mc.joint_step;
         jc.ntry = 0; jc.nacc = 0; jc.wtry = 0; jc.wacc = 0;
-        jc.hist = zeros(0, 6);      % [it, nbuf, lam1, lam2, step, window acceptance]
+        jc.hist = zeros(0, 6);      % [it, nbuf, lam1, lam2, step, window acceptance] ('cov' eigenvalues)
+        jc.hhist = zeros(0, 5);     % [it, evaluations, mu_min, mu_max, log-posterior at the state] ('hess')
         jc.frozen = false;
         varargout = {jc};
-    case 'learn'
-        [jc, s, cfg, mc, it, adapt] = varargin{:};
-        if ~adapt
-            jc.frozen = ~isempty(jc.E); varargout = {jc}; return
-        end
+    case 'add'
+        [jc, states, cfg, mc, it] = varargin{:};
         if it >= mc.joint_start
-            pr = lr_common('profiles', s, jc.zg, cfg);
-            p = [pr(:, 1) / jc.scale(1); pr(:, 3) / jc.scale(2)];
-            jc.ibuf = mod(jc.ibuf, size(jc.buf, 2)) + 1; jc.buf(:, jc.ibuf) = p;
-            jc.nbuf = min(jc.nbuf + 1, size(jc.buf, 2));
+            for i = 1:numel(states)
+                pr = lr_common('profiles', states{i}, jc.zg, cfg);
+                jc.ibuf = mod(jc.ibuf, size(jc.buf, 2)) + 1;
+                jc.buf(:, jc.ibuf) = [pr(:, 1) / jc.scale(1); pr(:, 3) / jc.scale(2)];
+                jc.nbuf = min(jc.nbuf + 1, size(jc.buf, 2));
+            end
         end
-        if mod(it, mc.joint_every) == 0 && jc.nbuf >= mc.joint_nmin
+        varargout = {jc};
+    case 'update'
+        [jc, mc, it] = varargin{:};
+        if any(strcmp(jc.mode, {'cov', 'both'})) && jc.nbuf >= mc.joint_nmin
             B = jc.buf(:, 1:jc.nbuf); B = B - mean(B, 2);
             C = (B * B') / (jc.nbuf - 1);
             [V, D] = eig((C + C')/2); [lam, o] = sort(diag(D), 'descend');
             J = min(mc.joint_J, numel(lam));
-            jc.E = V(:, o(1:J)); jc.lam = max(lam(1:J), eps);
-            ra = NaN;
-            if jc.wtry >= 10
-                ra = jc.wacc / jc.wtry;
-                jc.step = jc.step * exp(2*(ra - mc.joint_acc));   % Robbins-Monro-like scale adaptation
-                jc.step = min(max(jc.step, 1e-3), 10);
-            end
-            jc.wtry = 0; jc.wacc = 0;
-            jc.hist(end+1, :) = [it, jc.nbuf, jc.lam(1), jc.lam(min(2, J)), jc.step, ra];
+            jc.Ec = V(:, o(1:J)); jc.lc = max(lam(1:J), eps);
         end
+        ra = NaN;
+        if jc.wtry >= 10
+            ra = jc.wacc / jc.wtry;
+            jc.step = min(max(jc.step * exp(2*(ra - mc.joint_acc)), 1e-3), 10);
+        end
+        jc.wtry = 0; jc.wacc = 0;
+        jc = local_combine(jc);
+        l1 = NaN; l2 = NaN; if ~isempty(jc.lc), l1 = jc.lc(1); l2 = jc.lc(min(2, end)); end
+        jc.hist(end+1, :) = [it, jc.nbuf, l1, l2, jc.step, ra];
         varargout = {jc};
+    case 'hess'
+        [jc, s, Lfun, cfg, mc, it] = varargin{:};
+        nb = mc.joint_hess_nb; n = 2*nb; ng = numel(jc.zg);
+        zb = linspace(cfg.zmin, cfg.zmax, nb)';
+        Bz = interp1(zb, eye(nb), jc.zg);                  % hat functions on zg (ng x nb)
+        h = [mc.joint_hess_h(1)*ones(nb, 1); mc.joint_hess_h(2)*ones(nb, 1)];
+        shiftm = @(c) local_apply(s.m, [Bz*c(1:nb) / jc.scale(1); Bz*c(nb+1:end) / jc.scale(2)], jc, cfg);
+        f0 = Lfun(s.m); fi = zeros(n, 1); F = zeros(n); nev = 1; okH = isfinite(f0);
+        for i = 1:n
+            c = zeros(n, 1); c(i) = h(i); fi(i) = Lfun(shiftm(c)); nev = nev + 1;
+        end
+        for i = 1:n
+            for j = i:n
+                c = zeros(n, 1); c(i) = c(i) + h(i); c(j) = c(j) + h(j);
+                F(i, j) = Lfun(shiftm(c)); F(j, i) = F(i, j); nev = nev + 1;
+            end
+        end
+        okH = okH && all(isfinite(fi)) && all(isfinite(F(:)));
+        if okH
+            H = (F - fi - fi.' + f0) ./ (h * h.');             % forward-difference Hessian
+            A = -(H + H.')/2; [U, M] = eig(A); mu = diag(M);
+            mu = max(mu, 1e-3*max(mu));                       % (not at a maximum / flat: floored)
+            G = [Bz*U(1:nb, :) / jc.scale(1); Bz*U(nb+1:end, :) / jc.scale(2)];   % directions on zg, scaled units
+            gn = sqrt(sum(G.^2, 1)).';
+            jc.Eh = G ./ gn.'; jc.lh = 1 ./ (mu .* gn.^2);
+            [~, o] = sort(jc.lh, 'descend'); jc.Eh = jc.Eh(:, o); jc.lh = jc.lh(o);
+            jc.H = H; jc.Bz = Bz; jc.hdir = U(:, o);
+            jc = local_combine(jc);
+            jc.hhist(end+1, :) = [it, nev, min(mu), max(mu), f0];
+        else
+            jc.hhist(end+1, :) = [it, nev, NaN, NaN, f0];
+        end
+        varargout = {jc, nev};
     case 'propose'
         [m, jc, cfg, mc, T] = varargin{:};
-        ng = numel(jc.zg); j = randi(numel(jc.lam));
+        j = randi(numel(jc.lam));
         a = jc.step * sqrt(jc.lam(j)) * T^0.25 * randn;
-        d = a * jc.E(:, j);
-        dv = d(1:ng) * jc.scale(1); dx = d(ng+1:end) * jc.scale(2);
-        f = @(dd, z) interp1(jc.zg, dd, min(max(z, jc.zg(1)), jc.zg(end)));
-        m.V.ev(1) = m.V.ev(1) + f(dv, cfg.zmin);
-        if ~isempty(m.V.zc), m.V.vc = m.V.vc + f(dv, m.V.zc); end
-        m.X.ev(1) = m.X.ev(1) + f(dx, cfg.zmin);
-        if ~isempty(m.X.zc), m.X.vc = m.X.vc + f(dx, m.X.zc); end
-        vv = [m.V.ev(1); m.V.vc(:)]; xx = [m.X.ev(1); m.X.vc(:)];
-        ok = all(vv > mc.vsmin) && all(vv < mc.vsmax) && all(xx > mc.ximin) && all(xx < mc.ximax);
+        [m, ok] = local_apply(m, a * jc.E(:, j), jc, cfg, mc);
         varargout = {m, ok};
 end
+end
+
+function [m, ok] = local_apply(m, d, jc, cfg, mc)
+% add the profile perturbation d (scaled units on jc.zg) to the control values
+ng = numel(jc.zg);
+dv = d(1:ng) * jc.scale(1); dx = d(ng+1:end) * jc.scale(2);
+f = @(dd, z) interp1(jc.zg, dd, min(max(z, jc.zg(1)), jc.zg(end)));
+m.V.ev(1) = m.V.ev(1) + f(dv, cfg.zmin);
+if ~isempty(m.V.zc), m.V.vc = m.V.vc + f(dv, m.V.zc); end
+m.X.ev(1) = m.X.ev(1) + f(dx, cfg.zmin);
+if ~isempty(m.X.zc), m.X.vc = m.X.vc + f(dx, m.X.zc); end
+ok = true;
+if nargin > 4
+    vv = [m.V.ev(1); m.V.vc(:)]; xx = [m.X.ev(1); m.X.vc(:)];
+    ok = all(vv > mc.vsmin) && all(vv < mc.vsmax) && all(xx > mc.ximin) && all(xx < mc.ximax);
+end
+end
+
+function jc = local_combine(jc)
+% the directions used by the proposal: 'cov', 'hess' or both
+E = zeros(size(jc.buf, 1), 0); lam = zeros(0, 1);
+if any(strcmp(jc.mode, {'cov', 'both'})) && ~isempty(jc.Ec), E = [E, jc.Ec]; lam = [lam; jc.lc]; end
+if any(strcmp(jc.mode, {'hess', 'both'})) && ~isempty(jc.Eh), E = [E, jc.Eh]; lam = [lam; jc.lh]; end
+jc.E = E; jc.lam = lam;
 end

@@ -136,7 +136,9 @@ info.acc = zeros(3, 5, 2);                % [vsv; xi; eta] x [b d m v k(block)] 
 % states (S0) takes over their learned move
 jcon = isfield(mc, 'p_joint') && ~isempty(mc.p_joint) && mc.p_joint > 0;
 if jcon
-    info.jc = joint_move('init', cfg, mc);
+    jnT = 1; if isfield(mc, 'joint_nT') && ~isempty(mc.joint_nT), jnT = min(max(1, round(mc.joint_nT)), K); end
+    if ~isfield(mc, 'joint_mode') || isempty(mc.joint_mode), mc.joint_mode = 'cov'; end
+    info.jc = joint_move('init', cfg, mc, jnT);
     if ~isempty(S0) && isfield(S0{1}, 'jc') && ~isempty(S0{1}.jc), info.jc = S0{1}.jc; end
 end
 isv = 0; tic;
@@ -283,12 +285,24 @@ for it = it0:pt.nit
     end
     % ---------- save the T = 1 state ----------
     s = S{1}; sv.L(it) = sum(s.Le);
-    if jcon                                      % learn the joint move from the T = 1 states (burn-in only)
-        info.jc = joint_move('learn', info.jc, s, cfg, mc, it, it <= jlast);
-        if mod(it, mc.joint_every) == 0 && it <= jlast && ~isempty(info.jc.hist) && info.jc.hist(end, 1) == it
+    if jcon && it <= jlast                       % learn the joint move (burn-in only; joint_move.m)
+        if any(strcmp(mc.joint_mode, {'cov', 'both'}))   % states of the jnT coolest temperatures
+            info.jc = joint_move('add', info.jc, S(1:info.jc.nT), cfg, mc, it);
+        end
+        if any(strcmp(mc.joint_mode, {'hess', 'both'})) && it >= mc.joint_hess_start && ...
+                mod(it - mc.joint_hess_start, mc.joint_hess_every) == 0   % local trade-off at the T = 1 state
+            t0_ = toc;
+            Lfun = @(mm) local_lpost(mm, S{1}, rec, cfg, mc, Tdisp, fb, nm, wave, dj, nrec);
+            [info.jc, nev_] = joint_move('hess', info.jc, S{1}, Lfun, cfg, mc, it);
+            hh = info.jc.hhist(end, :);
+            fprintf('PT %d  it %5d  joint Vsv+xi move: local trade-off (Hessian, %d evaluations, %.0f s): Laplace widths %.3g..%.3g (scaled units)\n', ...
+                ie, it, nev_, toc - t0_, 1/sqrt(hh(4)), 1/sqrt(hh(3)));
+        end
+        if mod(it, mc.joint_every) == 0
+            info.jc = joint_move('update', info.jc, mc, it);
             h = info.jc.hist(end, :);
-            fprintf('PT %d  it %5d  joint Vsv+xi move: %d states, lam1 %.3g, lam2 %.3g, step %.3g, acceptance %.0f %%\n', ...
-                ie, it, h(2), h(3), h(4), h(5), 100*h(6));
+            fprintf('PT %d  it %5d  joint Vsv+xi move: %d directions, %d states, lam1 %.3g, lam2 %.3g, step %.3g, acceptance %.0f %%\n', ...
+                ie, it, numel(info.jc.lam), h(2), h(3), h(4), h(5), 100*h(6));
         end
     end
     if it > pt.burn && mod(it - pt.burn, pt.thin) == 0
@@ -338,6 +352,20 @@ if jcon                                          % carry the learned (frozen) mo
     fprintf('PT %d: joint Vsv+xi move acceptance %.0f %% (%d tried, T = 1), step %.3g\n', ie, ...
         100*info.jc.nacc/max(info.jc.ntry, 1), info.jc.ntry, info.jc.step);
 end
+end
+
+function L = local_lpost(m, s, rec, cfg, mc, Tdisp, fb, nm, wave, dj, nrec)
+% log-posterior of model m with the nuisance, noise and dispersion error
+% scales of state s (what a structural move is accepted on; joint_move 'hess')
+[Sn, ok] = lr_common('disp', s, m, cfg, Tdisp, fb, nm, 'both');
+if ~ok, L = -Inf; return; end
+L = 0;
+for r = 1:nrec
+    [~, Lr] = nuis_relin(rec(r), Sn.Cf{wave(r)}, s.lin{r}, cfg, s.sig, s.rho, mc, nm);
+    L = L + Lr;
+end
+if dj, L = L + disp_loglike_s2(Sn, cfg, s.dl); end
+L = L + lr_common('logprior', m, cfg, mc);
 end
 
 function s = local_dl(s, ng)
