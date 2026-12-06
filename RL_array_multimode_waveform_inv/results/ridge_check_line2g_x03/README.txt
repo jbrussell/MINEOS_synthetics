@@ -52,3 +52,9 @@ Consequences for the sampling recommendations
 - More temperatures, frequency continuation and a second burn-in after the
   reference update (options that already exist) may help the chains travel
   further along the ridge, but will be slow if moves stay one point at a time.
+
+Update: block-move run added (line2g_x03_taudj_sx_blk, p_block 0.3; ridge_check2.m, ridge_plot2.m,
+ridge_check_blk.png, run 6 in ridge_check.txt). Its ensembles lie on the same ridge at the same place as
+taudj_sx (mean shallow error -0.024, deep +0.039; mean |error| 0.024 vs 0.025), with lower chain log L
+(median 64394 vs 64871). Over the 50 non-oracle ensembles: corr(shallow error, deep error) = -0.81,
+corr(median log L, mean |xi error|) = -0.14. The block moves did not let the chains travel along the ridge.
