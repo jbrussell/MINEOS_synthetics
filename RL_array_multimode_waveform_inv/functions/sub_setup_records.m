@@ -151,6 +151,10 @@ refp.xi = (refp.vsh ./ refp.vsv).^2;
 tru.eta = card_at_depth(P.card_true, 'eta', zplot + cfg.zw);      % dimensionless
 refp.eta = card_at_depth(P.card_ref, 'eta', zplot + cfg.zw);
 cfg.refp = struct('z', zplot, 'vsv', refp.vsv, 'vsh', refp.vsh, 'eta', refp.eta);
+if og('start_true', false)   % oracle start test: the PT states start at the true model (lr_common 'ref_model'
+    cfg.startp = struct('z', zplot, 'vsv', tru.vsv, 'vsh', tru.vsh, 'eta', tru.eta);   % via cfg.startp; the priors keep cfg.refp)
+    fprintf('start_true: PT start model = the true model (pt_start ''%s'', %d control points)\n', mc.pt_start, mc.pt_start_k);
+end
 % linearized MINEOS dispersion of the true model's Vsv, Vsh between zmin
 % and zmax (the rest of the model at the reference): how well the
 % parameterization and the linearization can reproduce the true dispersion

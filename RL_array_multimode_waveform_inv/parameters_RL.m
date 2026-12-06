@@ -289,6 +289,8 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   'refT1_TNjitter' (T = 1 at the reference, hotter ones at the reference
     ...                                  %   with control-point values perturbed by N(0, pt_jitter))
     'pt_start_k', 8, 'pt_jitter', [0.05 0.02], ...   % [Vsv (km/s), xi] std of the jitter
+    'start_true', false, ...             % oracle start test: the 'reference' of pt_start is the true model (the
+    ...                                  %   priors and the linearization stay at the step-1 reference)
     'thin',     5, ...                   % save every thin-th iteration after burn-in (both samplers; T = 1 only for
     ...                                  %   parallel tempering): (pt_nit - pt_burn)/thin samples per ensemble
     ...                                  %   (150 for the defaults; 600 pooled). Fixed spacing, not set from the
