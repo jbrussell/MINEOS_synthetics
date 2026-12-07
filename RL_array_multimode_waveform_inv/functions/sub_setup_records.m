@@ -93,11 +93,11 @@ mc.etamin = og('etamin', 0.80); mc.etamax = og('etamax', 1.05);
 mc.p_eta = og('p_eta', 0.2); mc.step_eta = og('step_eta', 0.01);
 mc.step_vs = 0.03; mc.step_xi = 0.01; mc.step_z = 10;
 mc.p_block = og('p_block', 0); mc.block_step = og('block_step', 1); mc.block_w = og('block_w', 40);   % block moves (lr_common 'propose', move 5)
-mc.p_joint = og('p_joint', 0);              % learned joint Vsv + xi move (joint_move.m; PT sampler): fraction of the structural moves
+mc.p_joint = og('p_joint', 0.4);              % learned joint Vsv + xi move (joint_move.m; PT sampler): fraction of the structural moves
 mc.joint_ng = og('joint_ng', 35); mc.joint_win = og('joint_win', 300); mc.joint_start = og('joint_start', 50);
 mc.joint_every = og('joint_every', 50); mc.joint_nmin = og('joint_nmin', 100); mc.joint_J = og('joint_J', 4);
 mc.joint_step = og('joint_step', 1); mc.joint_acc = og('joint_acc', 0.3);
-mc.joint_mode = og('joint_mode', 'cov'); mc.joint_nT = og('joint_nT', 1);   % directions: 'cov', 'hess' (local trade-off) or 'both'; temperatures pooled for 'cov'
+mc.joint_mode = og('joint_mode', 'both'); mc.joint_nT = og('joint_nT', 3);   % directions: 'cov', 'hess' (local trade-off) or 'both'; temperatures pooled for 'cov'
 mc.joint_hess_nb = og('joint_hess_nb', 5); mc.joint_hess_h = og('joint_hess_h', [0.005 0.002]);
 mc.joint_hess_start = og('joint_hess_start', 150); mc.joint_hess_every = og('joint_hess_every', 150); mc.joint_hess_dL = og('joint_hess_dL', 50);
 mc.joint_wcap = og('joint_wcap', 0.1);       % joint move: proposal width cap, fraction of the prior range (Inf = off)

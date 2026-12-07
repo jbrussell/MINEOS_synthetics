@@ -174,17 +174,18 @@ opt = opt_defaults(opt, struct( ...
     'jumpd_ngn', 2, ...                  % Gauss-Newton steps per candidate of that check
     'eta_free', false, ...               % eta: false = held at the reference model; true = a free
     ...                                  %   B-spline profile (prior U[etamin, etamax], default 0.80-1.05)
-    'update_ref', 'lin', ...             % 'lin' (default): only the MINEOS linearization of the dispersion is
+    'update_ref', 'burnin', ...          % 'lin': only the MINEOS linearization of the dispersion is
     ...                                  %   updated, lin_updates times during the burn-in (waveform reference of
-    ...                                  %   step 1 kept, so tau, dth, B keep their meaning); 'burnin': recompute
+    ...                                  %   step 1 kept, so tau, dth, B keep their meaning); 'burnin' (default): recompute
     ...                                  %   the whole reference (MINEOS + idagrn6) once at the end of burn-in
     ...                                  %   from the mean model of all chains; 'none': keep step 1
     ...                                  %   'lin_burnin': lin_updates-1 linearization updates, then the full
     ...                                  %   'burnin' update after the last burn-in stage (kept as 'lin' if rejected)
-    'pt_restart', '', ...                % after an ACCEPTED full reference update ('burnin', 'lin_burnin'): '' keeps
+    'pt_restart', 'refT1_TNjitter', ...  % after an ACCEPTED full reference update ('burnin', 'lin_burnin'): '' keeps
     ...                                  %   the burn-in states; 'refT1_TNjitter' / 'ref' / 'refT1_TNrandom' restarts
     ...                                  %   the PT states around the updated reference (the burn-in mean, as
-    ...                                  %   pt_start) with a second burn-in of pt_burn2 iterations
+    ...                                  %   pt_start) with a second burn-in of pt_burn2 iterations (default
+    ...                                  %   'refT1_TNjitter': line tests, R-hat xi 2.1 -> 1.2-1.7)
     'pt_restart_noise', false, ...       % restart: true = keep each temperature's burn-in noise sigma, rho
     'pt_burn2', [], ...                  % second burn-in after a restart ([] = pt_burn/2)
     'pt_restart_joint', 'carry', ...     % restart with the joint move (p_joint > 0): 'carry' = start the second burn-in
@@ -227,7 +228,7 @@ opt = opt_defaults(opt, struct( ...
     'U_start',  [], ...                  % [used by: windows = 'single', 'split'] window start group velocity
     ...                                  %   (km/s; scalar or [Love Rayleigh]); [] = max U of branches 1..nm-1
     ...                                  %   of the reference + 0.6 km/s
-    'smooth_sig', [2e-4 2e-4], ...       % smoothness prior [sig_1 sig_2] on the curvature of the two
+    'smooth_sig', [2e-4 9e-5], ...       % smoothness prior [sig_1 sig_2] on the curvature of the two
     ...                                  %   smooth_param profiles: log p = -1/2 sum_c int (X_c''/sig_c)^2 dz/smooth_len.
     ...                                  %   sig is the STD of the allowed curvature, not a weight:
     ...                                  %     LARGER sig = WEAKER prior = LESS smoothing (rougher profiles allowed);
@@ -235,10 +236,11 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %     so halving sig quadruples it); 0 = prior OFF for that profile (not
     ...                                  %     'infinitely smooth'). E.g. 4e-4 km/s/km^2: a curvature of 4e-4 over
     ...                                  %     smooth_len costs 1/2 in log-prior. See lr_common.m.
-    ...                                  %   Default 2e-4 (4-branch PA5 tests: better than 4e-4 and than off)
-    'smooth_param', 'vsv_vsh', ...       % profiles smoothed by smooth_sig:
-    ...                                  %   'vsv_vsh' (default): [Vsv Vsh], both km/s/km^2; xi smoothed only through Vsh
-    ...                                  %   'vsv_xi': [Vsv (km/s/km^2), xi (1/km^2)], independent; sig_xi ~ 2*sig_sv/Vsv
+    ...                                  %   Default [2e-4 9e-5] with smooth_param 'vsv_xi' (line tests); [2e-4 2e-4]
+    ...                                  %   with 'vsv_vsh' (4-branch PA5 tests: better than 4e-4 and than off)
+    'smooth_param', 'vsv_xi', ...        % profiles smoothed by smooth_sig:
+    ...                                  %   'vsv_vsh': [Vsv Vsh], both km/s/km^2; xi smoothed only through Vsh
+    ...                                  %   'vsv_xi' (default): [Vsv (km/s/km^2), xi (1/km^2)], independent; sig_xi ~ 2*sig_sv/Vsv
     ...                                  %     (about 2e-4 for 4e-4) is comparable to the 'vsv_vsh' prior
     'smooth_len', 10, ...                % depth interval (km) of one Gaussian curvature term (larger = weaker prior)
     'smooth_hier', false, ...            % true: HIERARCHICAL smoothing - the two curvature strengths are sampled (log-
@@ -291,35 +293,36 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   ('auto': interpolated from the step-2 nodes when inside them, else own
     ...                                  %   MINEOS kernels at the data periods, any period, e.g. 5 s), name.
     ...                                  %   PT sampler only. See s2d_setup.m
-    'pt_start', 'prior', ...             % start of the PT states: 'prior' (random prior draws); 'ref' (all at the
+    'pt_start', 'refT1_TNjitter', ...    % start of the PT states: 'prior' (random prior draws); 'ref' (all at the
     ...                                  %   reference model: least-squares B-spline fit of its Vsv and xi with
     ...                                  %   pt_start_k interior points each; oracle tests: the truth);
     ...                                  %   'refT1_TNrandom' (T = 1 at the reference, hotter ones prior draws);
     ...                                  %   'refT1_TNjitter' (T = 1 at the reference, hotter ones at the reference
-    ...                                  %   with control-point values perturbed by N(0, pt_jitter))
+    ...                                  %   with control-point values perturbed by N(0, pt_jitter); default)
     'pt_start_k', 8, 'pt_jitter', [0.05 0.02], ...   % [Vsv (km/s), xi] std of the jitter
     'p_block', 0, ...                    % fraction of the structural moves that are block moves (lr_common 'propose' move 5):
     ...                                  %   all values of the Vsv or xi profile change together by a*g(z) about a random
     ...                                  %   pivot depth, pattern tilt (+1 above / -1 below), shallow block or deep block;
     ...                                  %   for trade-off ridges between depths. 0 = off (one-point moves only)
     'block_step', 1, 'block_w', 40, ...  % block moves: step = block_step x step_vs / step_xi; ramp width across the pivot (km)
-    'p_joint', 0, ...                    % fraction of the structural moves that are LEARNED JOINT Vsv + xi moves (joint_move.m;
+    'p_joint', 0.4, ...                  % fraction of the structural moves that are LEARNED JOINT Vsv + xi moves (joint_move.m;
     ...                                  %   PT sampler): the covariance of the T = 1 [Vsv; xi] profiles on joint_ng depths
     ...                                  %   (last joint_win states from iteration joint_start on, every joint_every
     ...                                  %   iterations once joint_nmin states are in) is learned in the burn-in; moves
     ...                                  %   along one of its joint_J leading eigenvectors, step adapted toward an acceptance
     ...                                  %   of joint_acc; all frozen after the burn-in (and carried into the sampling run).
     ...                                  %   For the xi trade-off ridge, which is flat only when Vsv follows xi. 0 = off
+    ...                                  %   (default 0.4 with joint_mode 'both', joint_nT 3: line tests)
     'joint_ng', 35, 'joint_win', 300, 'joint_start', 50, 'joint_every', 50, 'joint_nmin', 100, ...
     'joint_J', 4, 'joint_step', 1, 'joint_acc', 0.3, ...
-    'joint_mode', 'cov', ...             % joint move directions: 'cov' (covariance of recent states, above), 'hess' (the
+    'joint_mode', 'both', ...            % joint move directions: 'cov' (covariance of recent states, above), 'hess' (the
     ...                                  %   local trade-off worked out by the sampler: finite-difference Hessian of the
     ...                                  %   log-posterior of the T = 1 state in joint_hess_nb hat functions of depth for
     ...                                  %   Vsv and xi, at iteration joint_hess_start and every joint_hess_every after it;
     ...                                  %   all its eigenvectors with their Laplace widths; central differences, each step
     ...                                  %   shrunk until its second difference is <= joint_hess_dL log units; about
-    ...                                  %   1 + 2n + 2n(n-1) likelihoods for n = 2 nb, ~200 for nb = 5) or 'both'
-    'joint_nT', 1, ...                   % 'cov': pool the states of the joint_nT coolest temperatures (1 = T = 1 only)
+    ...                                  %   1 + 2n + 2n(n-1) likelihoods for n = 2 nb, ~200 for nb = 5) or 'both' (default)
+    'joint_nT', 3, ...                   % 'cov': pool the states of the joint_nT coolest temperatures (1 = T = 1 only)
     'joint_hess_nb', 5, 'joint_hess_h', [0.005 0.002], ...   % 'hess': basis size; finite-difference steps [Vsv km/s, xi]
     'joint_hess_start', 150, 'joint_hess_every', 150, 'joint_hess_dL', 50, ...
     'joint_wcap', 0.1, ...               % joint move: no direction proposes a standard deviation above this fraction of
