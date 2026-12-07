@@ -82,3 +82,7 @@ Mean errors per run (7-60 km / 160-250 km; mean |error| over the 3 bands):
 - Vsv: no comparable ridge (r = -0.26). Every non-oracle run underestimates Vsv at 7-60 km by
   about 0.02 km/s (the smoothed step at 60 km); the joint-move runs remove most of the deep
   (160-250 km) Vsv bias and have the smallest Vsv errors after the oracle run.
+- Added line2g_s1R_taudj_sx_jb2 (jb2 with the Rayleigh-only 20-150 s isotropic step 1 and no step-2
+  dispersion data, 4 ensembles; red x): xi shallow -0.011 / deep +0.018, mean |err| 0.014, gap 729-1265,
+  i.e. the same place on the ridge as jb2; Vsv -0.017 / +0.012, mean |err| 0.017 (as the runs without the
+  joint move). With it, xi r = -0.78 over 74 non-oracle ensembles, Vsv r = -0.23.
