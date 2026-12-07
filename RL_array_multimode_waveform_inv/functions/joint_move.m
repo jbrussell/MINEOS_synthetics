@@ -43,7 +43,10 @@ function varargout = joint_move(action, varargin)
 %  'both' : the union of the two sets.
 % The step is adapted at every update (every mc.joint_every iterations)
 % toward an acceptance of mc.joint_acc (T = 1 acceptance since the previous
-% update). Learning and adaptation run only in the burn-in (pt.jump_last,
+% update), separately for the 'cov' and the 'hess' directions (jc.step =
+% [cov, hess]): their scales differ by orders of magnitude, and with one
+% common step the always-accepted short 'hess' moves would drive the step up
+% until every 'cov' move is rejected. Learning and adaptation run only in the burn-in (pt.jump_last,
 % default pt.burn); then everything is FROZEN, so the sampling-phase proposal
 % is fixed and symmetric (a and -a equally likely, nodes fixed): no proposal
 % ratio. The learned state (jc) is carried in info.jc and in the final states
@@ -56,7 +59,8 @@ function varargout = joint_move(action, varargin)
 %   jc = joint_move('update', jc, mc, it)           recompute 'cov' directions, adapt the step
 %   [jc, nev] = joint_move('hess', jc, s, Lfun, cfg, mc, it)   'hess' directions at state s;
 %                                                   Lfun(m) = log-posterior of model m
-%   [m, ok] = joint_move('propose', m, jc, cfg, mc, T)
+%   jc = joint_move('compat', jc)                  update a jc saved by an older version
+%   [m, ok, g] = joint_move('propose', m, jc, cfg, mc, T)   g: direction set used (1 cov, 2 hess)
 switch action
     case 'init'
         [cfg, mc, nT] = varargin{:};
@@ -65,11 +69,11 @@ switch action
         jc.zg = linspace(cfg.zmin, cfg.zmax - 1e-6, ng)';
         jc.scale = [mc.step_vs; mc.step_xi];
         jc.buf = NaN(2*ng, mc.joint_win*nT); jc.nbuf = 0; jc.ibuf = 0;
-        jc.Ec = []; jc.lc = []; jc.Eh = []; jc.lh = []; jc.E = []; jc.lam = [];
+        jc.Ec = []; jc.lc = []; jc.Eh = []; jc.lh = []; jc.E = []; jc.lam = []; jc.src = [];
         jc.H = []; jc.Bz = []; jc.hdir = [];
-        jc.step = mc.joint_step;
-        jc.ntry = 0; jc.nacc = 0; jc.wtry = 0; jc.wacc = 0;
-        jc.hist = zeros(0, 6);      % [it, nbuf, lam1, lam2, step, window acceptance] ('cov' eigenvalues)
+        jc.step = mc.joint_step * [1 1];                   % [cov, hess]
+        jc.ntry = [0 0]; jc.nacc = [0 0]; jc.wtry = [0 0]; jc.wacc = [0 0];
+        jc.hist = zeros(0, 8);      % [it, nbuf, lam1, lam2, step cov, step hess, window acceptance cov, hess]
         jc.hhist = zeros(0, 5);     % [it, evaluations, mu_min, mu_max, log-posterior at the state] ('hess')
         jc.frozen = false;
         varargout = {jc};
@@ -93,12 +97,14 @@ switch action
             J = min(mc.joint_J, numel(lam));
             jc.Ec = V(:, o(1:J)); jc.lc = max(lam(1:J), eps);
         end
-        ra = NaN;
-        if jc.wtry >= 10
-            ra = jc.wacc / jc.wtry;
-            jc.step = min(max(jc.step * exp(2*(ra - mc.joint_acc)), 1e-3), 10);
+        ra = [NaN NaN];
+        for g = 1:2
+            if jc.wtry(g) >= 10
+                ra(g) = jc.wacc(g) / jc.wtry(g);
+                jc.step(g) = min(max(jc.step(g) * exp(2*(ra(g) - mc.joint_acc)), 1e-3), 1e3);
+            end
         end
-        jc.wtry = 0; jc.wacc = 0;
+        jc.wtry = [0 0]; jc.wacc = [0 0];
         jc = local_combine(jc);
         l1 = NaN; l2 = NaN; if ~isempty(jc.lc), l1 = jc.lc(1); l2 = jc.lc(min(2, end)); end
         jc.hist(end+1, :) = [it, jc.nbuf, l1, l2, jc.step, ra];
@@ -151,12 +157,20 @@ switch action
             jc.hhist(end+1, :) = [it, nev, NaN, NaN, f0];
         end
         varargout = {jc, nev};
+    case 'compat'                       % a jc saved with one common step (before the per-set steps)
+        jc = varargin{1};
+        if numel(jc.step) == 1
+            jc.step = jc.step * [1 1]; jc.ntry = [jc.ntry 0]; jc.nacc = [jc.nacc 0]; jc.wtry = [0 0]; jc.wacc = [0 0];
+            jc.hist = [jc.hist(:, 1:5), jc.hist(:, 5), jc.hist(:, 6), NaN(size(jc.hist, 1), 1)];
+        end
+        jc = local_combine(jc);
+        varargout = {jc};
     case 'propose'
         [m, jc, cfg, mc, T] = varargin{:};
-        j = randi(numel(jc.lam));
-        a = jc.step * sqrt(jc.lam(j)) * T^0.25 * randn;
+        j = randi(numel(jc.lam)); g = jc.src(j);
+        a = jc.step(g) * sqrt(jc.lam(j)) * T^0.25 * randn;
         [m, ok] = local_apply(m, a * jc.E(:, j), jc, cfg, mc);
-        varargout = {m, ok};
+        varargout = {m, ok, g};
 end
 end
 
@@ -178,8 +192,8 @@ end
 
 function jc = local_combine(jc)
 % the directions used by the proposal: 'cov', 'hess' or both
-E = zeros(size(jc.buf, 1), 0); lam = zeros(0, 1);
-if any(strcmp(jc.mode, {'cov', 'both'})) && ~isempty(jc.Ec), E = [E, jc.Ec]; lam = [lam; jc.lc]; end
-if any(strcmp(jc.mode, {'hess', 'both'})) && ~isempty(jc.Eh), E = [E, jc.Eh]; lam = [lam; jc.lh]; end
-jc.E = E; jc.lam = lam;
+E = zeros(size(jc.buf, 1), 0); lam = zeros(0, 1); src = zeros(0, 1);
+if any(strcmp(jc.mode, {'cov', 'both'})) && ~isempty(jc.Ec), E = [E, jc.Ec]; lam = [lam; jc.lc]; src = [src; ones(numel(jc.lc), 1)]; end
+if any(strcmp(jc.mode, {'hess', 'both'})) && ~isempty(jc.Eh), E = [E, jc.Eh]; lam = [lam; jc.lh]; src = [src; 2*ones(numel(jc.lh), 1)]; end
+jc.E = E; jc.lam = lam; jc.src = src;
 end

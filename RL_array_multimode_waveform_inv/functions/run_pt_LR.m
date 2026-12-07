@@ -139,7 +139,7 @@ if jcon
     jnT = 1; if isfield(mc, 'joint_nT') && ~isempty(mc.joint_nT), jnT = min(max(1, round(mc.joint_nT)), K); end
     if ~isfield(mc, 'joint_mode') || isempty(mc.joint_mode), mc.joint_mode = 'cov'; end
     info.jc = joint_move('init', cfg, mc, jnT);
-    if ~isempty(S0) && isfield(S0{1}, 'jc') && ~isempty(S0{1}.jc), info.jc = S0{1}.jc; end
+    if ~isempty(S0) && isfield(S0{1}, 'jc') && ~isempty(S0{1}.jc), info.jc = joint_move('compat', S0{1}.jc); end
 end
 isv = 0; tic;
 fprintf('PT %d: %d temperature(s), T = %s, relinearization every %d iteration(s)\n', ...
@@ -217,14 +217,14 @@ for it = it0:pt.nit
         % ---------- structural move ----------
         usej = jcon && ~isempty(info.jc.E) && rand < mc.p_joint;
         if usej                                  % learned joint Vsv + xi move (joint_move.m)
-            [mn, okp] = joint_move('propose', s.m, info.jc, cfg, mc, Tk); is = 0; mv = 0;
+            [mn, okp, gj] = joint_move('propose', s.m, info.jc, cfg, mc, Tk); is = 0; mv = 0;
         else
             [mn, okp, set, mv] = lr_common('propose', s.m, cfg, mc, Tk);
             is = find(strcmp(set, {'vsv', 'xi', 'eta'}));
         end
         if okp
             if k == 1
-                if usej, info.jc.ntry = info.jc.ntry + 1; info.jc.wtry = info.jc.wtry + 1;
+                if usej, info.jc.ntry(gj) = info.jc.ntry(gj) + 1; info.jc.wtry(gj) = info.jc.wtry(gj) + 1;
                 else, info.acc(is, mv, 1) = info.acc(is, mv, 1) + 1; end
             end
             % xi changes Vsh, which both Love and Rayleigh waves see: recompute both
@@ -240,7 +240,7 @@ for it = it0:pt.nit
                 if log(rand) < (sum(Ln) - sum(s.Le)) / Tk + dlp      % smoothness prior untempered
                     Sn.G = Gn; Sn.Le = Ln; Sn.xh = Xn; Sn.lin = s.lin; s = Sn;
                     if k == 1
-                        if usej, info.jc.nacc = info.jc.nacc + 1; info.jc.wacc = info.jc.wacc + 1;
+                        if usej, info.jc.nacc(gj) = info.jc.nacc(gj) + 1; info.jc.wacc(gj) = info.jc.wacc(gj) + 1;
                         else, info.acc(is, mv, 2) = info.acc(is, mv, 2) + 1; end
                     end
                 end
@@ -301,8 +301,8 @@ for it = it0:pt.nit
         if mod(it, mc.joint_every) == 0
             info.jc = joint_move('update', info.jc, mc, it);
             h = info.jc.hist(end, :);
-            fprintf('PT %d  it %5d  joint Vsv+xi move: %d directions, %d states, lam1 %.3g, lam2 %.3g, step %.3g, acceptance %.0f %%\n', ...
-                ie, it, numel(info.jc.lam), h(2), h(3), h(4), h(5), 100*h(6));
+            fprintf('PT %d  it %5d  joint Vsv+xi move: %d directions (%d cov, %d hess), %d states, lam1 %.3g, lam2 %.3g, step cov %.3g hess %.3g, acceptance cov %.0f %% hess %.0f %%\n', ...
+                ie, it, numel(info.jc.lam), sum(info.jc.src == 1), sum(info.jc.src == 2), h(2), h(3), h(4), h(5), h(6), 100*h(7), 100*h(8));
         end
     end
     if it > pt.burn && mod(it - pt.burn, pt.thin) == 0
@@ -349,8 +349,8 @@ S = cellfun(@(x) rmfield(x, {'G', 'xh', 'M'}), S, 'uniformoutput', false);
 if jcon                                          % carry the learned (frozen) move to a continuation
     info.jc.frozen = true;
     for k = 1:K, S{k}.jc = info.jc; end
-    fprintf('PT %d: joint Vsv+xi move acceptance %.0f %% (%d tried, T = 1), step %.3g\n', ie, ...
-        100*info.jc.nacc/max(info.jc.ntry, 1), info.jc.ntry, info.jc.step);
+    fprintf('PT %d: joint Vsv+xi move acceptance (T = 1) cov %.0f %% of %d, hess %.0f %% of %d; step cov %.3g, hess %.3g\n', ie, ...
+        100*info.jc.nacc(1)/max(info.jc.ntry(1), 1), info.jc.ntry(1), 100*info.jc.nacc(2)/max(info.jc.ntry(2), 1), info.jc.ntry(2), info.jc.step);
 end
 end
 
