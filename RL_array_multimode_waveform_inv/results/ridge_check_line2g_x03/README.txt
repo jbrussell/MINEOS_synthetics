@@ -93,3 +93,5 @@ Mean errors per run (7-60 km / 160-250 km; mean |error| over the 3 bands):
   +0.016, 0.011; Vsv -0.016 / +0.004, 0.009; gap 669-888).
 - Added line2g_x03_taudj_sx_jb2_rs_wc_lb (the same with update_ref lin_burnin; brown square): xi -0.007 / +0.017,
   mean |err| 0.010; Vsv -0.018 / +0.006, 0.010; gap 829-1,265.
+- Added line2g_x03_taudj_sx_jb2_rs_wc_lbfc (+ fcont_burn [50 25 0]; grey diamond): xi -0.004 / +0.020, mean |err|
+  0.011; Vsv -0.018 / +0.001, 0.009; gap 1,180-1,253.
