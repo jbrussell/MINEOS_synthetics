@@ -30,8 +30,10 @@ function varargout = joint_move(action, varargin)
 %           structural move is accepted on) of the current T = 1 state in a
 %           reduced basis: mc.joint_hess_nb linear hat functions of depth from
 %           zmin to zmax, for Vsv and for xi (2 nb coefficients, steps
-%           mc.joint_hess_h = [Vsv km/s, xi]); 1 + 2nb + nb(2nb+1) evaluations
-%           (66 for nb = 5), at iteration mc.joint_hess_start and every
+%           mc.joint_hess_h = [Vsv km/s, xi], each shrunk until its second
+%           difference is at most mc.joint_hess_dL, default 50, log units);
+%           central differences, about 1 + 2n + 2n(n-1) evaluations for n = 2nb
+%           (about 200 for nb = 5), at iteration mc.joint_hess_start and every
 %           mc.joint_hess_every iterations after it. All 2nb eigenvectors of
 %           -H are used, each with its Laplace variance 1/mu (mu floored at
 %           1e-3 max(mu)): the flat directions (the joint Vsv-xi ridge) get
@@ -106,26 +108,39 @@ switch action
         Bz = interp1(zb, eye(nb), jc.zg);                  % hat functions on zg (ng x nb)
         h = [mc.joint_hess_h(1)*ones(nb, 1); mc.joint_hess_h(2)*ones(nb, 1)];
         shiftm = @(c) local_apply(s.m, [Bz*c(1:nb) / jc.scale(1); Bz*c(nb+1:end) / jc.scale(2)], jc, cfg);
-        f0 = Lfun(s.m); fi = zeros(n, 1); F = zeros(n); nev = 1; okH = isfinite(f0);
+        % central differences; each step is first shrunk until its own second
+        % difference stays in the quadratic range (|dL| <= mc.joint_hess_dL), since
+        % the curvatures differ by orders of magnitude between directions
+        f0 = Lfun(s.m); nev = 1; okH = isfinite(f0); ev = @(c) Lfun(shiftm(c));
+        e_ = @(i) full(sparse(i, 1, 1, n, 1));
+        dLmax = 50; if isfield(mc, 'joint_hess_dL') && ~isempty(mc.joint_hess_dL), dLmax = mc.joint_hess_dL; end
+        fp = zeros(n, 1); fm = fp;
         for i = 1:n
-            c = zeros(n, 1); c(i) = h(i); fi(i) = Lfun(shiftm(c)); nev = nev + 1;
-        end
-        for i = 1:n
-            for j = i:n
-                c = zeros(n, 1); c(i) = c(i) + h(i); c(j) = c(j) + h(j);
-                F(i, j) = Lfun(shiftm(c)); F(j, i) = F(i, j); nev = nev + 1;
+            for tr = 1:6
+                fp(i) = ev(h(i)*e_(i)); fm(i) = ev(-h(i)*e_(i)); nev = nev + 2;
+                d2 = abs(fp(i) - 2*f0 + fm(i));
+                if ~(isfinite(d2) && d2 > 2*dLmax), break; end
+                h(i) = h(i) * sqrt(dLmax / d2);
             end
         end
-        okH = okH && all(isfinite(fi)) && all(isfinite(F(:)));
+        H = zeros(n);
+        for i = 1:n
+            H(i, i) = (fp(i) - 2*f0 + fm(i)) / h(i)^2;
+            for j = i+1:n
+                fpp = ev(h(i)*e_(i) + h(j)*e_(j)); fpm = ev(h(i)*e_(i) - h(j)*e_(j));
+                fmp = ev(-h(i)*e_(i) + h(j)*e_(j)); fmm = ev(-h(i)*e_(i) - h(j)*e_(j)); nev = nev + 4;
+                H(i, j) = (fpp - fpm - fmp + fmm) / (4*h(i)*h(j)); H(j, i) = H(i, j);
+            end
+        end
+        okH = okH && all(isfinite(H(:)));
         if okH
-            H = (F - fi - fi.' + f0) ./ (h * h.');             % forward-difference Hessian
             A = -(H + H.')/2; [U, M] = eig(A); mu = diag(M);
             mu = max(mu, 1e-3*max(mu));                       % (not at a maximum / flat: floored)
             G = [Bz*U(1:nb, :) / jc.scale(1); Bz*U(nb+1:end, :) / jc.scale(2)];   % directions on zg, scaled units
             gn = sqrt(sum(G.^2, 1)).';
             jc.Eh = G ./ gn.'; jc.lh = 1 ./ (mu .* gn.^2);
             [~, o] = sort(jc.lh, 'descend'); jc.Eh = jc.Eh(:, o); jc.lh = jc.lh(o);
-            jc.H = H; jc.Bz = Bz; jc.hdir = U(:, o);
+            jc.H = H; jc.Bz = Bz; jc.hdir = U(:, o); jc.hstep = h;
             jc = local_combine(jc);
             jc.hhist(end+1, :) = [it, nev, min(mu), max(mu), f0];
         else

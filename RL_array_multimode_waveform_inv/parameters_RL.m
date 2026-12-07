@@ -313,11 +313,12 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   local trade-off worked out by the sampler: finite-difference Hessian of the
     ...                                  %   log-posterior of the T = 1 state in joint_hess_nb hat functions of depth for
     ...                                  %   Vsv and xi, at iteration joint_hess_start and every joint_hess_every after it;
-    ...                                  %   all its eigenvectors with their Laplace widths; 1 + 2nb + nb(2nb+1) likelihoods
-    ...                                  %   each, 66 for nb = 5) or 'both'
+    ...                                  %   all its eigenvectors with their Laplace widths; central differences, each step
+    ...                                  %   shrunk until its second difference is <= joint_hess_dL log units; about
+    ...                                  %   1 + 2n + 2n(n-1) likelihoods for n = 2 nb, ~200 for nb = 5) or 'both'
     'joint_nT', 1, ...                   % 'cov': pool the states of the joint_nT coolest temperatures (1 = T = 1 only)
     'joint_hess_nb', 5, 'joint_hess_h', [0.005 0.002], ...   % 'hess': basis size; finite-difference steps [Vsv km/s, xi]
-    'joint_hess_start', 150, 'joint_hess_every', 150, ...
+    'joint_hess_start', 150, 'joint_hess_every', 150, 'joint_hess_dL', 50, ...
     'start_true', false, ...             % oracle start test: the 'reference' of pt_start is the true model (the
     ...                                  %   priors and the linearization stay at the step-1 reference)
     'thin',     5, ...                   % save every thin-th iteration after burn-in (both samplers; T = 1 only for

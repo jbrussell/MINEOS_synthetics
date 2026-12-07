@@ -60,3 +60,23 @@ Reading: the block move failed because it moved xi alone. A proposal along the r
 xi and Vsv together (a joint direction, e.g. from the burn-in covariance of the Vsv + xi profiles
 on a depth grid, adapted during burn-in and frozen before sampling), or follow a xi move with a
 quick Vsv re-fit (delayed rejection / conditional update).
+
+----------------------------------------------------------------------------------------------
+Third look: the Vsv + xi trade-off from the local Hessian (hess_tradeoff.m, hess_tradeoff_plot.m,
+vsv_xi_tradeoff.png, hess_tradeoff_*.mat). joint_move 'hess' (the sampler's local trade-off
+calculation, here run on the end states): log-posterior Hessian in 5 linear hat functions of depth
+(nodes 7, 93, 179, 264, 350 km) for Vsv and for xi, central differences with steps shrunk to the
+quadratic range (about 200 likelihoods, 160 s per state). The figure shows, in this quadratic
+approximation, the cheapest way to raise the Moho-60 km mean xi by 0.01:
+  ensemble        cost, Vsv adjusting   cost, Vsv fixed
+  1                 5.4                  164
+  4                12.8                  150
+  5                 7.5                  195
+  8                 1.2                  179
+With Vsv adjusting, xi rises at Moho-100 km and drops at 150-200 km (by 0.03-0.07; deep 160-250 km
+mean -0.005..-0.033), and Vsv changes in step with xi below 100 km: about -0.01..-0.02 km/s at
+180 km and +0.01..+0.015 km/s at 265 km, with +0.002..+0.003 km/s at the top. With Vsv fixed the
+same shallow change costs 150-195 log units and needs large, oscillating deep xi changes. The
+zig-zag shapes come from the coarse 5-node basis; the amplitudes are local (quadratic) estimates.
+Consistent with the fminsearch profile above (tens of log units per 0.01-0.02 with Vsv re-fitted,
+hundreds to thousands with Vsv fixed).
