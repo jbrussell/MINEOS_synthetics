@@ -100,6 +100,7 @@ mc.joint_step = og('joint_step', 1); mc.joint_acc = og('joint_acc', 0.3);
 mc.joint_mode = og('joint_mode', 'cov'); mc.joint_nT = og('joint_nT', 1);   % directions: 'cov', 'hess' (local trade-off) or 'both'; temperatures pooled for 'cov'
 mc.joint_hess_nb = og('joint_hess_nb', 5); mc.joint_hess_h = og('joint_hess_h', [0.005 0.002]);
 mc.joint_hess_start = og('joint_hess_start', 150); mc.joint_hess_every = og('joint_hess_every', 150); mc.joint_hess_dL = og('joint_hess_dL', 50);
+mc.joint_wcap = og('joint_wcap', 0.1);       % joint move: proposal width cap, fraction of the prior range (Inf = off)
 mc.step_tau = 0.4; mc.step_dth = 0.25; mc.step_lsig = 0.05; mc.step_rho = 0.02;
 mc.rhomax = 0.98;                            % U[0, rhomax] prior on correlation
 mc.tau_prior = og('tau_prior', 15); mc.dth_prior = og('dth_prior', 5); mc.sb = og('sb', 0.4);

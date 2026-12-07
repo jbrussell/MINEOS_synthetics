@@ -22,3 +22,11 @@ of +-13 km/s in deep Vsv and +-19 in deep xi, always outside the prior bounds, i
 from it 150 to 300. They do not bias the sampler (rejected, symmetric) and were replaced at it 300 (widths
 0.009-1.3), but they cost acceptance and pushed the shared hess step up (2.9 -> 20.3). Other ensembles show the
 same at it 150 (widest 20-170 scaled units).
+
+Fix (commit after 615230a): joint_wcap (default 0.1). No joint proposal has a standard deviation above 0.1 of the
+amplitude at which its direction spans the prior range (Vsv 4-5 km/s, xi 0.85-1.15), i.e. at most about 0.1 km/s
+in Vsv or 0.03 in xi; the Hessian Laplace widths are capped the same way when learned (log line: 'N capped').
+Test on the burn-in 2 it-150 state above (3000 proposals at T = 1 with the learned steps): without the cap 11 %
+of proposals fell outside the prior bounds, 95th percentile |dVsv| 3.86 km/s and |dxi| 0.054; with it all inside,
+0.070 km/s and 0.021; medians nearly unchanged (0.013 -> 0.008 km/s). The capped widths of that Hessian:
+234 and 55 -> about 8 scaled units; the other directions unchanged.

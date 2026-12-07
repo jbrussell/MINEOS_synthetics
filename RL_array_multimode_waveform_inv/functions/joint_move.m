@@ -41,6 +41,9 @@ function varargout = joint_move(action, varargin)
 %           control points, e.g. a depth range without nodes, or directions
 %           along which the state is not at a maximum) are left out.
 %  'both' : the union of the two sets.
+% Widths are capped (mc.joint_wcap, default 0.1): no proposal standard deviation along a direction
+% exceeds that fraction of the amplitude at which the direction spans the prior range (Vsv vsmax - vsmin,
+% xi ximax - ximin); the Laplace widths of the 'hess' directions are capped the same way when learned.
 % The step is adapted at every update (every mc.joint_every iterations)
 % toward an acceptance of mc.joint_acc (T = 1 acceptance since the previous
 % update), separately for the 'cov' and the 'hess' directions (jc.step =
@@ -77,7 +80,7 @@ switch action
         jc.hhist = zeros(0, 5);     % [it, evaluations, mu_min, mu_max, log-posterior at the state] ('hess')
         jc.csnap = struct('it', {}, 'Ec', {}, 'lc', {}, 'nbuf', {});   % every 'cov' decomposition (diagnostics)
         jc.hsnap = struct('it', {}, 'H', {}, 'mu', {}, 'U', {}, 'Eh', {}, 'lh', {}, 'h', {}, 'f0', {});   % every Hessian
-        jc.frozen = false;
+        jc.frozen = false; jc.ncap = 0;
         varargout = {jc};
     case 'add'
         [jc, states, cfg, mc, it] = varargin{:};
@@ -156,6 +159,10 @@ switch action
             % moves the profile by t G (scaled units, norm t gn): along the unit direction G/gn the
             % amplitude a = t gn has the Laplace variance gn^2/mu
             jc.Eh = G ./ gn.'; jc.lh = gn.^2 ./ mu;
+            % cap each width at mc.joint_wcap of the amplitude at which the direction spans the prior range
+            % (directions barely above the null cut, e.g. a Hessian taken far from the maximum, otherwise get
+            % widths of hundreds of scaled units: proposals far outside the prior bounds, always rejected)
+            wc = local_wcap(mc) * local_amax(jc.Eh, jc, mc); jc.ncap = sum(jc.lh > wc.^2); jc.lh = min(jc.lh, wc.^2);
             [~, o] = sort(jc.lh, 'descend'); jc.Eh = jc.Eh(:, o); jc.lh = jc.lh(o);
             jc.H = H; jc.Bz = Bz; jc.hdir = U(:, o); jc.hstep = h;
             jc = local_combine(jc);
@@ -172,12 +179,15 @@ switch action
             jc.step = jc.step * [1 1]; jc.ntry = [jc.ntry 0]; jc.nacc = [jc.nacc 0]; jc.wtry = [0 0]; jc.wacc = [0 0];
             jc.hist = [jc.hist(:, 1:5), jc.hist(:, 5), jc.hist(:, 6), NaN(size(jc.hist, 1), 1)];
         end
+        if ~isfield(jc, 'ncap'), jc.ncap = 0; end
         jc = local_combine(jc);
         varargout = {jc};
     case 'propose'
         [m, jc, cfg, mc, T] = varargin{:};
         j = randi(numel(jc.lam)); g = jc.src(j);
-        a = jc.step(g) * sqrt(jc.lam(j)) * T^0.25 * randn;
+        sd = jc.step(g) * sqrt(jc.lam(j)) * T^0.25;
+        sd = min(sd, local_wcap(mc) * local_amax(jc.E(:, j), jc, mc));   % never beyond joint_wcap of the prior range
+        a = sd * randn;
         [m, ok] = local_apply(m, a * jc.E(:, j), jc, cfg, mc);
         varargout = {m, ok, g};
 end
@@ -205,4 +215,18 @@ E = zeros(size(jc.buf, 1), 0); lam = zeros(0, 1); src = zeros(0, 1);
 if any(strcmp(jc.mode, {'cov', 'both'})) && ~isempty(jc.Ec), E = [E, jc.Ec]; lam = [lam; jc.lc]; src = [src; ones(numel(jc.lc), 1)]; end
 if any(strcmp(jc.mode, {'hess', 'both'})) && ~isempty(jc.Eh), E = [E, jc.Eh]; lam = [lam; jc.lh]; src = [src; 2*ones(numel(jc.lh), 1)]; end
 jc.E = E; jc.lam = lam; jc.src = src;
+end
+
+function c = local_wcap(mc)
+% width cap as a fraction of the prior range (mc.joint_wcap; default 0.1; Inf = off)
+c = 0.1; if isfield(mc, 'joint_wcap') && ~isempty(mc.joint_wcap), c = mc.joint_wcap; end
+end
+
+function a = local_amax(E, jc, mc)
+% per direction (unit columns of E, scaled units): the amplitude at which the largest Vsv or xi change
+% equals the width of the uniform prior (vsmax - vsmin, ximax - ximin)
+ng = numel(jc.zg);
+av = (mc.vsmax - mc.vsmin) ./ max(max(abs(E(1:ng, :)), [], 1) * jc.scale(1), eps);
+ax = (mc.ximax - mc.ximin) ./ max(max(abs(E(ng+1:end, :)), [], 1) * jc.scale(2), eps);
+a = min(av, ax).';
 end

@@ -322,6 +322,8 @@ opt = opt_defaults(opt, struct( ...
     'joint_nT', 1, ...                   % 'cov': pool the states of the joint_nT coolest temperatures (1 = T = 1 only)
     'joint_hess_nb', 5, 'joint_hess_h', [0.005 0.002], ...   % 'hess': basis size; finite-difference steps [Vsv km/s, xi]
     'joint_hess_start', 150, 'joint_hess_every', 150, 'joint_hess_dL', 50, ...
+    'joint_wcap', 0.1, ...               % joint move: no direction proposes a standard deviation above this fraction of
+    ...                                  %   the prior range (vsmax - vsmin, ximax - ximin); also caps the Hessian widths (Inf = off)
     'start_true', false, ...             % oracle start test: the 'reference' of pt_start is the true model (the
     ...                                  %   priors and the linearization stay at the step-1 reference)
     'thin',     5, ...                   % save every thin-th iteration after burn-in (both samplers; T = 1 only for
