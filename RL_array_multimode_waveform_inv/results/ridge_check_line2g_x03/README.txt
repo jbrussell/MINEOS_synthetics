@@ -86,3 +86,5 @@ Mean errors per run (7-60 km / 160-250 km; mean |error| over the 3 bands):
   dispersion data, 4 ensembles; red x): xi shallow -0.011 / deep +0.018, mean |err| 0.014, gap 729-1265,
   i.e. the same place on the ridge as jb2; Vsv -0.017 / +0.012, mean |err| 0.017 (as the runs without the
   joint move). With it, xi r = -0.78 over 74 non-oracle ensembles, Vsv r = -0.23.
+- Added line2g_s1R_taudj_sx_jb2_rs (the same plus pt_restart with a second burn-in; blue +): xi -0.009 / +0.023,
+  mean |err| 0.015; Vsv -0.017 / +0.003, mean |err| 0.011, the deep Vsv bias removed; gap 1,183-1,349.

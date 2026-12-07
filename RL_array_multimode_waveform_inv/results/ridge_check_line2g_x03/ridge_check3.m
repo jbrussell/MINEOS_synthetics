@@ -3,9 +3,9 @@
 % ridge_check3_xi.png, ridge_check3_vsv.png. log L: the gap to the true model's log L of each run
 % (runs with update_ref 'burnin' end with different references, so raw log L does not compare).
 runs = {'line2g_x03_taudj_sx','line2g_x03_taudj_sxstrong','line2g_x03_taudj_sxweak','line2g_x03_taudj_sx_noxp', ...
-        'line2g_x03_taudj_sx_truestart','line2g_x03_taudj_sx_blk','line2g_x03_taudj_sx_jb','line2g_x03_taudj_sx_jb2','line2g_s1R_taudj_sx_jb2'};
+        'line2g_x03_taudj_sx_truestart','line2g_x03_taudj_sx_blk','line2g_x03_taudj_sx_jb','line2g_x03_taudj_sx_jb2','line2g_s1R_taudj_sx_jb2','line2g_s1R_taudj_sx_jb2_rs'};
 lab  = {'sx (9e-5)','sxstrong (4.5e-5)','sxweak (1.8e-4)','noxp (\xi\rightarrow1 prior off)','truestart (oracle)', ...
-        'blk (block moves)','jb (joint move, Hessian bug)','jb2 (joint move, fixed)','s1R jb2 (Rayleigh-only step 1, no step-2 disp)'};
+        'blk (block moves)','jb (joint move, Hessian bug)','jb2 (joint move, fixed)','s1R jb2 (Rayleigh-only step 1, no step-2 disp)','s1R jb2 + restart (2nd burn-in)'};
 bands = [7 60; 60 160; 160 250];
 T = load('setup_line2g_x03_taudj_sx_jb2.mat', 'tru', 'zplot'); z = T.zplot(:);
 for k = 1:3, ib{k} = z >= bands(k,1) & z < bands(k,2); end
@@ -22,8 +22,8 @@ for r = 1:numel(runs)
   end
 end
 save('-ascii', 'ridge_check3.txt', 'R');
-mk = {'o','s','^','d','p','v','h','*','x'};
-col = [0 0.45 0.74; 0.85 0.33 0.10; 0.93 0.69 0.13; 0.49 0.18 0.56; 0.2 0.6 0.2; 0.9 0.2 0.5; 0.55 0.55 0.55; 0 0 0; 0.85 0 0];
+mk = {'o','s','^','d','p','v','h','*','x','+'};
+col = [0 0.45 0.74; 0.85 0.33 0.10; 0.93 0.69 0.13; 0.49 0.18 0.56; 0.2 0.6 0.2; 0.9 0.2 0.5; 0.55 0.55 0.55; 0 0 0; 0.85 0 0; 0 0.6 0.9];
 nt = R(:,1) ~= 5;
 for v = 1:2
   if v == 1, E = R(:,4:6) - truX; nm = '\xi'; un = ''; fn = 'ridge_check3_xi.png';
