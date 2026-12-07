@@ -58,3 +58,27 @@ ridge_check_blk.png, run 6 in ridge_check.txt). Its ensembles lie on the same ri
 taudj_sx (mean shallow error -0.024, deep +0.039; mean |error| 0.024 vs 0.025), with lower chain log L
 (median 64394 vs 64871). Over the 50 non-oracle ensembles: corr(shallow error, deep error) = -0.81,
 corr(median log L, mean |xi error|) = -0.14. The block moves did not let the chains travel along the ridge.
+
+Update (2026-12-07): all 8 line runs, xi and Vsv (ridge_check3.m, ridge_check3.txt,
+ridge_check3_xi.png, ridge_check3_vsv.png)
+-----------------------------------------------------------------------------------
+Adds blk (block moves), jb (joint Vsv+xi move with the Hessian-width bug) and jb2 (joint move,
+fixed), 80 ensembles, and the same figure for Vsv (band means of the ensemble-mean Vsv, km/s).
+The fit axis is now the gap log L(true) - median log L of each ensemble: runs with update_ref
+'burnin' end with different references, so raw log L values do not compare across runs.
+Mean errors per run (7-60 km / 160-250 km; mean |error| over the 3 bands):
+                               xi shallow  deep    |err|     Vsv shallow  deep    |err|    gap
+  sx                           -0.025   +0.036   0.024     -0.024   +0.013   0.017   1214-2013
+  sxstrong                     -0.020   +0.034   0.022     -0.021   +0.010   0.015    966-1780
+  sxweak                       -0.030   +0.037   0.026     -0.023   +0.022   0.017   1275-2438
+  noxp                         -0.030   +0.039   0.026     -0.027   +0.017   0.018   1258-1837
+  truestart (oracle)           -0.005   +0.015   0.011     -0.010   +0.005   0.009    956-1667
+  blk                          -0.023   +0.038   0.024     -0.023   +0.004   0.015   1219-1587
+  jb                           -0.019   +0.036   0.023     -0.021   -0.003   0.013   1013-1576
+  jb2                          -0.009   +0.025   0.015     -0.019   -0.004   0.011    669-1317
+- xi: the ridge holds over the 70 non-oracle ensembles (r = -0.81). jb2 is the only non-oracle run
+  whose ensembles sit at the truth end, next to the oracle ones; it has the smallest gaps of all
+  runs, and across runs the gap now ranks the xi error (r = +0.42).
+- Vsv: no comparable ridge (r = -0.26). Every non-oracle run underestimates Vsv at 7-60 km by
+  about 0.02 km/s (the smoothed step at 60 km); the joint-move runs remove most of the deep
+  (160-250 km) Vsv bias and have the smallest Vsv errors after the oracle run.
