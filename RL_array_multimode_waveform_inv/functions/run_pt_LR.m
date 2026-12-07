@@ -140,6 +140,13 @@ if jcon
     if ~isfield(mc, 'joint_mode') || isempty(mc.joint_mode), mc.joint_mode = 'cov'; end
     info.jc = joint_move('init', cfg, mc, jnT);
     if ~isempty(S0) && isfield(S0{1}, 'jc') && ~isempty(S0{1}.jc), info.jc = joint_move('compat', S0{1}.jc); end
+    if isempty(S0) && isfield(mc, 'joint_jc0') && ~isempty(mc.joint_jc0)   % restart (D3 pt_restart_joint 'carry'):
+        info.jc = joint_move('compat', mc.joint_jc0);   % the move learned in the first burn-in, learned further
+        info.jc.frozen = false;                          % in this run's burn-in (it <= jlast); acceptance counted anew
+        info.jc.ntry(:) = 0; info.jc.nacc(:) = 0; info.jc.wtry(:) = 0; info.jc.wacc(:) = 0;
+        fprintf('PT %d: joint Vsv+xi move carried over from the first burn-in (%d directions, step cov %.3g hess %.3g), learned further until it %d\n', ...
+            ie, numel(info.jc.lam), info.jc.step(1), info.jc.step(2), jlast);
+    end
 end
 isv = 0; tic;
 fprintf('PT %d: %d temperature(s), T = %s, relinearization every %d iteration(s)\n', ...

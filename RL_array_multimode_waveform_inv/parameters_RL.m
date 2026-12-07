@@ -187,6 +187,9 @@ opt = opt_defaults(opt, struct( ...
     ...                                  %   pt_start) with a second burn-in of pt_burn2 iterations
     'pt_restart_noise', false, ...       % restart: true = keep each temperature's burn-in noise sigma, rho
     'pt_burn2', [], ...                  % second burn-in after a restart ([] = pt_burn/2)
+    'pt_restart_joint', 'carry', ...     % restart with the joint move (p_joint > 0): 'carry' = start the second burn-in
+    ...                                  %   from the move learned in the first and keep learning it (cov window, Hessian
+    ...                                  %   directions, steps) through the second burn-in; 'fresh' = learn it anew
     'fcont_burn', [], ...                % frequency continuation of the burn-in: low-pass period (s) of each burn-in
     ...                                  %   stage (update_ref 'lin'/'lin_burnin', one per lin_updates stage), last 0 =
     ...                                  %   full band, e.g. [40 25 0]; [] = off (full band throughout)

@@ -423,6 +423,9 @@ elseif ~isempty(runs)
                 mcq.start_sig = cell2mat(cellfun(@(s) s.sig(:)', S0(:), 'UniformOutput', false));
                 mcq.start_rho = cell2mat(cellfun(@(s) s.rho(:)', S0(:), 'UniformOutput', false));
             end
+            if strcmp(optget(opt, 'pt_restart_joint', 'carry'), 'carry') && isfield(S0{1}, 'jc') && ~isempty(S0{1}.jc)
+                mcq.joint_jc0 = S0{1}.jc;          % joint move: continue learning from the first burn-in's
+            end
             S0 = {};
         end
         for k = 1:numel(S0)                       % linearization points at the new reference
