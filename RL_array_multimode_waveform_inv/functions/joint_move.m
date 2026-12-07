@@ -75,6 +75,8 @@ switch action
         jc.ntry = [0 0]; jc.nacc = [0 0]; jc.wtry = [0 0]; jc.wacc = [0 0];
         jc.hist = zeros(0, 8);      % [it, nbuf, lam1, lam2, step cov, step hess, window acceptance cov, hess]
         jc.hhist = zeros(0, 5);     % [it, evaluations, mu_min, mu_max, log-posterior at the state] ('hess')
+        jc.csnap = struct('it', {}, 'Ec', {}, 'lc', {}, 'nbuf', {});   % every 'cov' decomposition (diagnostics)
+        jc.hsnap = struct('it', {}, 'H', {}, 'mu', {}, 'U', {}, 'Eh', {}, 'lh', {}, 'h', {}, 'f0', {});   % every Hessian
         jc.frozen = false;
         varargout = {jc};
     case 'add'
@@ -108,6 +110,8 @@ switch action
         jc = local_combine(jc);
         l1 = NaN; l2 = NaN; if ~isempty(jc.lc), l1 = jc.lc(1); l2 = jc.lc(min(2, end)); end
         jc.hist(end+1, :) = [it, jc.nbuf, l1, l2, jc.step, ra];
+        if ~isfield(jc, 'csnap'), jc.csnap = struct('it', {}, 'Ec', {}, 'lc', {}, 'nbuf', {}); end
+        if ~isempty(jc.Ec), jc.csnap(end+1) = struct('it', it, 'Ec', jc.Ec, 'lc', jc.lc, 'nbuf', jc.nbuf); end   % (diagnostics)
         varargout = {jc};
     case 'hess'
         [jc, s, Lfun, cfg, mc, it] = varargin{:};
@@ -156,6 +160,8 @@ switch action
             jc.H = H; jc.Bz = Bz; jc.hdir = U(:, o); jc.hstep = h;
             jc = local_combine(jc);
             jc.hhist(end+1, :) = [it, nev, min(mu), max(mu), f0];
+            if ~isfield(jc, 'hsnap'), jc.hsnap = struct('it', {}, 'H', {}, 'mu', {}, 'U', {}, 'Eh', {}, 'lh', {}, 'h', {}, 'f0', {}); end
+            jc.hsnap(end+1) = struct('it', it, 'H', H, 'mu', mu(o), 'U', U(:, o), 'Eh', jc.Eh, 'lh', jc.lh, 'h', h, 'f0', f0);   % (diagnostics)
         else
             jc.hhist(end+1, :) = [it, nev, NaN, NaN, f0];
         end
