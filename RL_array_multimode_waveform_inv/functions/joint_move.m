@@ -148,7 +148,10 @@ switch action
                                                               % along which the state is not at a maximum
             G = [Bz*U(1:nb, :) / jc.scale(1); Bz*U(nb+1:end, :) / jc.scale(2)];   % directions on zg, scaled units
             gn = sqrt(sum(G.^2, 1)).';
-            jc.Eh = G ./ gn.'; jc.lh = 1 ./ (mu .* gn.^2);
+            % a unit step t along U (coefficient units) changes the log-posterior by -mu t^2/2 and
+            % moves the profile by t G (scaled units, norm t gn): along the unit direction G/gn the
+            % amplitude a = t gn has the Laplace variance gn^2/mu
+            jc.Eh = G ./ gn.'; jc.lh = gn.^2 ./ mu;
             [~, o] = sort(jc.lh, 'descend'); jc.Eh = jc.Eh(:, o); jc.lh = jc.lh(o);
             jc.H = H; jc.Bz = Bz; jc.hdir = U(:, o); jc.hstep = h;
             jc = local_combine(jc);

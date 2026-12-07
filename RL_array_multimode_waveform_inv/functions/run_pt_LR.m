@@ -295,8 +295,8 @@ for it = it0:pt.nit
             Lfun = @(mm) local_lpost(mm, S{1}, rec, cfg, mc, Tdisp, fb, nm, wave, dj, nrec);
             [info.jc, nev_] = joint_move('hess', info.jc, S{1}, Lfun, cfg, mc, it);
             hh = info.jc.hhist(end, :);
-            fprintf('PT %d  it %5d  joint Vsv+xi move: local trade-off (Hessian, %d evaluations, %.0f s): Laplace widths %.3g..%.3g (scaled units)\n', ...
-                ie, it, nev_, toc - t0_, 1/sqrt(hh(4)), 1/sqrt(hh(3)));
+            fprintf('PT %d  it %5d  joint Vsv+xi move: local trade-off (Hessian, %d evaluations, %.0f s): %d directions, Laplace widths %.3g..%.3g (scaled units)\n', ...
+                ie, it, nev_, toc - t0_, numel(info.jc.lh), sqrt(min(info.jc.lh)), sqrt(max(info.jc.lh)));
         end
         if mod(it, mc.joint_every) == 0
             info.jc = joint_move('update', info.jc, mc, it);
