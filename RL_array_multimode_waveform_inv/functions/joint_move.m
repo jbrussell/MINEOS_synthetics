@@ -34,10 +34,12 @@ function varargout = joint_move(action, varargin)
 %           difference is at most mc.joint_hess_dL, default 50, log units);
 %           central differences, about 1 + 2n + 2n(n-1) evaluations for n = 2nb
 %           (about 200 for nb = 5), at iteration mc.joint_hess_start and every
-%           mc.joint_hess_every iterations after it. All 2nb eigenvectors of
-%           -H are used, each with its Laplace variance 1/mu (mu floored at
-%           1e-3 max(mu)): the flat directions (the joint Vsv-xi ridge) get
-%           long steps, the stiff ones short steps.
+%           mc.joint_hess_every iterations after it. The eigenvectors of -H
+%           are used, each with its Laplace variance 1/mu: the flat directions
+%           (the joint Vsv-xi ridge) get long steps, the stiff ones short
+%           steps. Null directions (mu <= 1e-9 max(mu): no effect on the
+%           control points, e.g. a depth range without nodes, or directions
+%           along which the state is not at a maximum) are left out.
 %  'both' : the union of the two sets.
 % The step is adapted at every update (every mc.joint_every iterations)
 % toward an acceptance of mc.joint_acc (T = 1 acceptance since the previous
@@ -135,7 +137,9 @@ switch action
         okH = okH && all(isfinite(H(:)));
         if okH
             A = -(H + H.')/2; [U, M] = eig(A); mu = diag(M);
-            mu = max(mu, 1e-3*max(mu));                       % (not at a maximum / flat: floored)
+            keep = mu > 1e-9*max(mu);                         % drop null directions (no effect on the control
+            U = U(:, keep); mu = mu(keep);                    % points, e.g. a depth without nodes) and directions
+                                                              % along which the state is not at a maximum
             G = [Bz*U(1:nb, :) / jc.scale(1); Bz*U(nb+1:end, :) / jc.scale(2)];   % directions on zg, scaled units
             gn = sqrt(sum(G.^2, 1)).';
             jc.Eh = G ./ gn.'; jc.lh = 1 ./ (mu .* gn.^2);
