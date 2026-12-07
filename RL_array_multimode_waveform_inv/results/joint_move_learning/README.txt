@@ -30,3 +30,8 @@ Test on the burn-in 2 it-150 state above (3000 proposals at T = 1 with the learn
 of proposals fell outside the prior bounds, 95th percentile |dVsv| 3.86 km/s and |dxi| 0.054; with it all inside,
 0.070 km/s and 0.021; medians nearly unchanged (0.013 -> 0.008 km/s). The capped widths of that Hessian:
 234 and 55 -> about 8 scaled units; the other directions unchanged.
+
+joint_hsnap_line2g_x03_taudj_sx_jb2_rs_wc_01.png (plot_hsnap.m, from jc.hsnap): Hessians of ensemble 1 of the
+capped jb2 restart run at burn-in 1 it 150 and 750 and burn-in 2 it 150 and 300; directions at their capped
+Laplace widths (step 1). Widest 5-6.6 scaled units throughout; the second-burn-in it-150 Hessian has no
+near-null directions here.

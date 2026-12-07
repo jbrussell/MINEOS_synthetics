@@ -88,3 +88,6 @@ Mean errors per run (7-60 km / 160-250 km; mean |error| over the 3 bands):
   joint move). With it, xi r = -0.78 over 74 non-oracle ensembles, Vsv r = -0.23.
 - Added line2g_s1R_taudj_sx_jb2_rs (the same plus pt_restart with a second burn-in; blue +): xi -0.009 / +0.023,
   mean |err| 0.015; Vsv -0.017 / +0.003, mean |err| 0.011, the deep Vsv bias removed; gap 1,183-1,349.
+- Added line2g_x03_taudj_sx_jb2_rs_wc (jb2 with 4 ensembles + restart + width cap 0.1; orange o): xi -0.007 /
+  +0.016, mean |err| 0.011; Vsv -0.017 / +0.010, 0.012; gap 1,021-1,442 (jb2's first 4 ensembles: xi -0.006 /
+  +0.016, 0.011; Vsv -0.016 / +0.004, 0.009; gap 669-888).
