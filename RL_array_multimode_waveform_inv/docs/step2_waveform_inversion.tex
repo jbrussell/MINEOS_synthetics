@@ -553,6 +553,27 @@ delay $\Delta_e[1/c^{\rm true}_n-1/c^{\rm ref}_n]$ at every frequency, and
 holds $t$ at zero, leaving $\beta$ and $\theta$ free
 (\texttt{apply\_fixed\_tau.m}).
 
+\paragraph{Why the time shifts are not zero in the synthetic tests.} The
+predicted waveforms start from the reference synthetics, and the structure
+only changes the phase across the array, relative to its centre
+(Eq.~\eqref{eq:forward}). The synthetic data are computed with the true
+model along the whole path, from the source to every station. Each branch
+therefore arrives early or late by
+\begin{equation}
+ \tau^{\rm true}_{rn}(\omega)=\Delta_e\Big[\frac1{c^{\rm true}_n(\omega)}-\frac1{c^{\rm ref}_n(\omega)}\Big]
+\end{equation}
+($\Delta_e$ the distance from the event to the array centre), and $\tau_{rn}$
+absorbs it; it vanishes only when the reference is the true model. For the
+line test (one event, $\Delta_e=4961$~km) and the step-1 reference
+\texttt{RLinv\_step1\_s1AN\_x03} it is $-22$ to $-19$~s for the Love
+fundamental mode (the step-1 reference is too slow for Love waves), $-20$ to
+$-1$~s for the Love overtones and $-3$ to $+7$~s for the Rayleigh branches;
+it grows with distance (Love fundamental $-37$ to $-31$~s at 8100~km in the
+NoMelt geometry). With real data $\tau$ also absorbs lateral heterogeneity
+along the path and source timing errors. In a laterally homogeneous
+synthetic test $\tau$ is in principle fixed by the structure; it is
+nevertheless kept free, as it must be for real data.
+
 \subsection{Noise model}\label{sec:noise}
 The data are modeled as $\mathbf{d}_r=\mathbf{u}_r+\mathbf{e}_r$ with
 Gaussian noise $\mathbf{e}_r\sim\mathcal{N}(\mathbf{0},\mathbf{C}_{d,r})$.
@@ -664,6 +685,25 @@ For $\beta$ this marginalization is exact. For $t$ and $\theta$ it is a
 Laplace (linearized) approximation, which is accurate when $\bm\ell_r$ is
 near the conditional mode of $(t,\theta)$ for the current structure.
 
+\subsection{Additional dispersion data}\label{sec:s2disp}
+Phase velocities can enter step 2 next to the waveforms (\texttt{s2d\_setup.m},
+\texttt{disp\_loglike\_s2.m}): the step-1 Rayleigh data (\texttt{opt.s2\_disp
+= true}) and any number of further sets (\texttt{opt.s2\_disp\_sets}), each
+one wave type and one branch, e.g.\ ambient-noise Love and Rayleigh phase
+velocities at 5--20~s, far shorter than the waveform band. A set either
+interpolates the step-2 dispersion of its branch in log period (inside the
+dispersion nodes) or has its own linearized MINEOS kernels at its periods
+(\texttt{kernels = 'own'}; recomputed with every reference or linearization
+update). Each set $k$ adds
+\begin{equation}
+ \ln\mathcal{L}_k=w_k\Big[-n_k\ln\lambda_{g(k)}-\frac12\sum_{i=1}^{n_k}\Big(\frac{c^{\rm pred}_{ki}-c^{\rm obs}_{ki}}{\lambda_{g(k)}\,s_{ki}}\Big)^2\Big]
+\end{equation}
+to the log-likelihood, with its data errors $s_{ki}$, a weight $w_k$
+(default 1) and an error scale $\lambda_g$ per group of sets, sampled with
+a log-uniform hyperprior on $[0.1,10]$. The line and NoMelt tests used
+three ambient-noise sets (Love fundamental 5--7~s, Rayleigh first overtone
+5--10~s, Rayleigh fundamental 13--20~s).
+
 \subsection{Relinearization}\label{sec:relin}
 Every $n_{\rm relin}$ iterations (\texttt{opt.relin}; default 1, i.e.\
 before every proposal), each chain state moves its linearization points to
@@ -749,7 +789,7 @@ in the summaries; idagrn data have no ``true'' nuisance parameters.
 
 \subsection{Optional priors}\label{sec:optprior}
 These multiply the uniform priors. By default the smoothness prior is on
-($\sigma_s=2\times10^{-4}$), the $\xi$ prior is on with a sampled strength
+($\vsv$ and $\xi$ curvature, $\sigma_s=(2\times10^{-4},9\times10^{-5})$), the $\xi$ prior is on with a sampled strength
 (Section~\ref{sec:hier}) and the prior toward the reference $\vsv$ is on with
 the step-1 posterior width (\texttt{vsv\_ref\_sig = 'step1'}). They are
 functions of the profiles on a 1~km grid $z_g\in[z_{\min},z_{\max}]$, not
@@ -759,14 +799,15 @@ term counts once per correlation length $\ell$ (default 10~km), i.e.\ a sum
 over the grid is weighted by $\Delta z/\ell$.
 \begin{itemize}
 \item \textbf{Smoothness} (\texttt{opt.smooth\_sig} $=(\sigma_{s,1},\sigma_{s,2})$,
-  km/s/km$^2$, default $(2\times10^{-4},2\times10^{-4})$):
+  default $(2\times10^{-4},9\times10^{-5})$):
   \begin{equation}
    \ln p_s=-\frac12\sum_{c=1}^{2}\sum_{z_g}\Big(\frac{X_c''(z_g)}{\sigma_{s,c}}\Big)^2\frac{\Delta z}{\ell_s},
   \end{equation}
-  with $(X_1,X_2)=(\vsv,\vsh)$ (\texttt{opt.smooth\_param = 'vsv\_vsh'},
-  default; $\xi$ is smoothed only through $\vsh$) or $(\vsv,\xi)$
-  (\texttt{'vsv\_xi'}, $\sigma_{s,2}$ in km$^{-2}$; $\sigma_{s,2}\approx2\sigma_{s,1}/\vsv$
-  is about as strong). $X''$ is the second finite difference.
+  with $(X_1,X_2)=(\vsv,\xi)$ (\texttt{opt.smooth\_param = 'vsv\_xi'},
+  default; $\sigma_{s,1}$ in km/s/km$^2$, $\sigma_{s,2}$ in km$^{-2}$, the two
+  profiles smoothed independently) or $(\vsv,\vsh)$ (\texttt{'vsv\_vsh'},
+  both in km/s/km$^2$; $\xi$ is then smoothed only through $\vsh$, and
+  $\sigma_{s,2}\approx2\sigma_{s,1}/\vsv$ in \texttt{'vsv\_xi'} is about as strong). $X''$ is the second finite difference.
   $\sigma_s$ is the standard deviation of the allowed curvature:
   a \emph{larger} $\sigma_s$ is a \emph{weaker} prior; $\sigma_{s,c}=0$
   switches the term off.
@@ -811,7 +852,7 @@ to two interior control points and its uncertainty became far too small
 chains (all $\xi\to\bar\xi$), so the lower bounds of the ranges matter.
 By default $\sigma_\xi$ is sampled (\texttt{xi\_ref\_hier = true}) and the
 smoothing is fixed (\texttt{smooth\_hier = false}, \texttt{smooth\_sig}
-$=(2\times10^{-4},2\times10^{-4})$). With \texttt{xi\_ref\_hier = false} and
+$=(2\times10^{-4},9\times10^{-5})$ on $\vsv$ and $\xi$). With \texttt{xi\_ref\_hier = false} and
 \texttt{smooth\_hier = false} the user-set strengths are used.
 
 \subsection{Target}
@@ -871,10 +912,90 @@ and $T=1$ is the posterior. Only the likelihood is tempered.
   records of that wave type ($\mathbf{G}_r$ is unchanged) and accept with
   the same rule.
 \end{enumerate}
-Initial states are independent draws from the structural prior (and the
-hyperpriors), with $\sigma_q$ equal to the standard deviation of the data
-(divided by $\nu_{rj}$) of one record of the wave type, $r_q=0.5$, and
+Initial states (\texttt{opt.pt\_start}): \texttt{'refT1\_TNjitter'}
+(default) starts the $T=1$ chain at the reference model (a least-squares
+B-spline fit of its $\vsv$ and $\xi$ with \texttt{opt.pt\_start\_k} $=8$
+interior points) and the hotter chains at the same model with every
+control value perturbed by $\mathcal{N}(0,s_j^2)$, $s_j=(0.05~\text{km/s},0.02)$
+(\texttt{opt.pt\_jitter}); \texttt{'prior'} draws every state independently
+from the structural prior (and the hyperpriors); \texttt{'ref'} and
+\texttt{'refT1\_TNrandom'} are the other combinations. The noise starts at
+$\sigma_q$ equal to the standard deviation of the data (divided by
+$\nu_{rj}$) of one record of the wave type and $r_q=0.5$, and
 $\bm\ell_r=\bm\ell^{(0)}_r$.
+
+\subsection{Learned joint $\vsv$--$\xi$ move}\label{sec:joint}
+The data constrain $\xi$ poorly along a trade-off between shallow and deep
+depths: the shallow $\xi$ can be lowered and the deep $\xi$ raised at little
+cost, but only if $\vsv$ changes with them. One-point moves change $\vsv$ or
+$\xi$ alone, so they cannot travel along this ridge. With
+\texttt{opt.p\_joint} $=0.4$ (default) that fraction of the structural moves
+are \emph{joint moves} (\texttt{joint\_move.m}): every $\vsv$ and $\xi$
+control value (interior points and the free top value) changes by a depth
+profile $\delta(z)$, evaluated at its depth; the number and depths of the
+control points do not change. Let
+$\mathbf{p}=[\vsv(z_g)/s_v;\;\xi(z_g)/s_\xi]$ be the two profiles on
+$n_g=35$ depths $z_g$ from $z_{\min}$ to $z_{\max}$ in scaled units ($s_v$,
+$s_\xi$ the value steps of the one-point moves). A move picks one of a set
+of learned unit directions $\mathbf{e}_j$ uniformly and sets
+\begin{equation}
+ \delta\mathbf{p}=a\,\mathbf{e}_j,\qquad
+ a\sim\mathcal{N}\big(0,\min\{h_g\sqrt{\lambda_j}\,T^{1/4},\;w_c\,a^{\max}_j\}^2\big),
+\end{equation}
+with $\lambda_j$ the variance attached to the direction, $h_g$ a step
+multiplier of its set $g$ (covariance or Hessian), $a^{\max}_j$ the amplitude
+at which the direction spans the uniform prior range of $\vsv$ or $\xi$
+(whichever comes first) and $w_c=0.1$ (\texttt{opt.joint\_wcap}). The
+directions come from two sets (\texttt{opt.joint\_mode = 'both'}, default;
+\texttt{'cov'} or \texttt{'hess'} use one):
+\begin{itemize}
+\item \textbf{Covariance.} The profiles of the states of the
+  \texttt{opt.joint\_nT} $=3$ coolest temperatures are stored in a window of
+  the last 300 iterations each (from iteration 50 on). Every 50 iterations,
+  once 100 states are in, the window's covariance is decomposed and its
+  \texttt{opt.joint\_J} $=4$ leading eigenvectors become directions, with
+  their eigenvalues as $\lambda_j$. They follow the directions along which
+  the chains actually spread.
+\item \textbf{Hessian.} At iteration 150 and every 150 after it, the
+  sampler computes the Hessian $\mathbf{H}$ of the log-posterior (the
+  quantity a structural move is accepted on, at the state's own
+  linearization points) at its current $T=1$ state, by central finite
+  differences in a reduced basis: 5 linear hat functions of depth from
+  $z_{\min}$ to $z_{\max}$ for $\vsv$ and 5 for $\xi$ (about 200
+  likelihood evaluations, 15--30~s). Each difference step (initially
+  0.005~km/s and 0.002) is first shrunk until its second difference is at
+  most 50 log units, since the curvatures differ by orders of magnitude.
+  Each eigenvector $\mathbf{u}_k$ of $-\mathbf{H}$ with eigenvalue $\mu_k$
+  is mapped to the depth grid, $\mathbf{g}_k$, and becomes the unit
+  direction $\mathbf{g}_k/|\mathbf{g}_k|$ with the Laplace variance
+  $\lambda_k=|\mathbf{g}_k|^2/\mu_k$, capped at $(w_c\,a^{\max}_k)^2$.
+  Flat directions get long steps and stiff ones short steps. Directions with
+  $\mu_k\le10^{-9}\max\mu$ (no effect on the control points, e.g.\ a depth
+  range without nodes, or not at a maximum) are dropped.
+\end{itemize}
+Each set has its own step multiplier $h_g$, adapted every 50 iterations by
+$h_g\leftarrow h_g\exp[2(\hat\alpha_g-0.3)]$ toward an acceptance of 30\%
+($\hat\alpha_g$ the $T=1$ acceptance of the set since the last update, used
+once it has 10 tries; $10^{-3}\le h_g\le10^3$); with one common step the
+almost always accepted short Hessian moves would drive the step up until
+every covariance move is rejected. The width cap matters for a Hessian taken
+far from the maximum (early in a burn-in): its near-null directions then get
+Laplace widths of hundreds of scaled units, proposals far outside the prior
+bounds. Learning and adaptation run only in the burn-in; then everything is
+frozen, so the sampling-phase proposal is fixed and symmetric ($a$ and $-a$
+equally likely, nodes unchanged) and needs no proposal ratio. Everything is
+learned within the run, from its own states and likelihood. The learned
+state is carried with the states (\texttt{info.jc}, \texttt{S\{k\}.jc}):
+across the stages of a staged burn-in it keeps learning, and after a
+restart (Section~\ref{sec:restart}) the second burn-in starts from it and
+learns further (\texttt{opt.pt\_restart\_joint = 'carry'}, default;
+\texttt{'fresh'} learns anew). Every covariance decomposition and every
+Hessian of a run is kept for diagnostics (\texttt{jc.csnap},
+\texttt{jc.hsnap}; \texttt{results/joint\_move\_learning/}).
+
+With \texttt{opt.p\_block} $>0$ a further move type changes all values of
+the $\vsv$ or the $\xi$ profile together about a random pivot depth (off by
+default; it did not travel along the ridge in the tests).
 
 \subsection{Plain sampler}
 $N_c$ independent chains at $T=1$ (\texttt{opt.sampler='plain'}; not the default;
@@ -912,7 +1033,12 @@ $0.4$~s or $0.25^\circ$ times $\varepsilon$.
 The reference spectra $U^{\rm ref}_{rjn}$, the reference phase velocities
 $c^{w,\rm ref}_n$ and the kernels $G^{w,X}$ of Eq.~\eqref{eq:disp} belong
 to one reference model. A reference far from the solution makes the
-linearized dispersion inaccurate.
+linearized dispersion inaccurate. Four modes (\texttt{opt.update\_ref}):
+\texttt{'none'} keeps the step-1 reference; \texttt{'lin'} updates only the
+linearization of the dispersion (Section~\ref{sec:linupd});
+\texttt{'burnin'} replaces the whole reference once at the end of the
+burn-in; \texttt{'lin\_burnin'} (default) does both
+(Section~\ref{sec:linburnin}).
 
 \subsection{At the end of burn-in (\texttt{'burnin'})}
 With \texttt{opt.update\_ref = 'burnin'} the run has three phases:
@@ -935,10 +1061,21 @@ With \texttt{opt.update\_ref = 'burnin'} the run has three phases:
   are kept, so log-likelihoods before and after are evaluated on the same
   data. New initial linearization points $\bm\ell^{(0)}$ are fitted as in
   Section~\ref{sec:relin}, and $\ln\mathcal{L}^{\rm true}$ is recomputed.
-\item \emph{Sampling} ($N_{\rm it}-N_{\rm burn}$ iterations). Every chain
-  and temperature continues from its own last state $(\mathbf{m},\bm\sigma,\mathbf{r})$.
-  Its linearization points are moved to the new reference by
+  The update is \emph{kept only if} the end-of-burn-in $T=1$ states fit the
+  data at least as well with it on average (their log-likelihood changes
+  $\Delta\ln\mathcal{L}$, after moving their linearization points, are
+  reported); otherwise it is reverted and the run continues with the old
+  reference (for \texttt{'lin\_burnin'}: with the last linearization update).
+  In the line tests the update was accepted with $\Delta\ln\mathcal{L}$ of
+  $+600$ to $+900$; in the NoMelt run with the default settings and in the
+  test with 16-branch data it was rejected.
+\item \emph{Sampling} ($N_{\rm it}-N_{\rm burn}$ iterations). Without a
+  restart (\texttt{opt.pt\_restart = ''}) every chain and temperature
+  continues from its own last state $(\mathbf{m},\bm\sigma,\mathbf{r})$;
+  its linearization points are moved to the new reference by
   \texttt{opt.upd\_ngn} $=10$ Gauss--Newton steps from $\bm\ell^{(0)}$.
+  With a restart (default) the states start again around the new reference
+  with a second burn-in (Section~\ref{sec:restart}).
   The reference is then fixed for the rest of the run.
 \end{enumerate}
 All chains share one updated reference, so they sample the same target
@@ -948,8 +1085,24 @@ moves, so the reference is updated only at the end of burn-in. With
 \texttt{opt.update\_ref = 'none'} the step-1 reference is used
 throughout.
 
-\subsection{Staged re-linearization of the dispersion (\texttt{'lin'}, default)}
-With \texttt{opt.update\_ref = 'lin'} (default, with \texttt{opt.lin\_updates} $=3$) only the MINEOS linearization of the
+\subsection{Restart and second burn-in}\label{sec:restart}
+With \texttt{opt.pt\_restart = 'refT1\_TNjitter'} (default) an
+\emph{accepted} full update is followed by a restart: all temperatures of
+every ensemble start again around the new reference (the burn-in mean),
+in the way of \texttt{opt.pt\_start} (Section~\ref{sec:mcmc}), with a second
+burn-in of \texttt{opt.pt\_burn2} iterations (default $N_{\rm burn}/2$) before
+the $N_{\rm it}-N_{\rm burn}$ sampling iterations. The noise parameters start
+afresh (\texttt{opt.pt\_restart\_noise = true} keeps each temperature's
+burn-in values), and the learned joint move is carried into the second
+burn-in and learned further (Section~\ref{sec:joint}). The priors stay
+those of the step-1 reference. Without the restart the ensembles keep the
+places they reached in the old reference's frame and disagree with each
+other; with it they start together around the shared reference. In the
+line tests the restart reduced the median $\hat R$ of $\xi$ from 2.1--2.3
+to 1.2--1.7 (Section~\ref{sec:linetests}).
+
+\subsection{Staged re-linearization of the dispersion (\texttt{'lin'})}\label{sec:linupd}
+With \texttt{opt.update\_ref = 'lin'} (with \texttt{opt.lin\_updates} $=3$) only the MINEOS linearization of the
 dispersion (Eq.~\ref{eq:disp}: $c^{\rm ref}$ and kernels at the dispersion
 nodes) is recomputed; the waveform reference ($U^{\rm ref}_{rjn}$ and the
 $c^{w,\rm ref}_n$ in Eq.~\eqref{eq:forward}) is kept, so the nuisance
@@ -964,6 +1117,25 @@ The sampling phase then uses the last linearization. The summary reports,
 for every stage, the change of the states' dispersion and of their
 log-likelihoods. In the tests three stages reduced the dispersion change to
 0.03--0.12\% rms.
+
+\subsection{Staged re-linearization, then the full update (\texttt{'lin\_burnin'}, default)}\label{sec:linburnin}
+With \texttt{opt.update\_ref = 'lin\_burnin'} the burn-in is split into
+\texttt{opt.lin\_updates} $=3$ stages as for \texttt{'lin'}, with a
+linearization update after each of the first $\texttt{lin\_updates}-1$, and
+the full \texttt{'burnin'} update after the last one, followed by the restart.
+If the full update is rejected the run continues as \texttt{'lin'}. The
+learned joint move carries across the stages; the iteration count, and with
+it the learning schedule, restarts in every stage (with 250-iteration stages
+one Hessian per stage, at iteration 150). In the line tests this gave the
+best agreement between ensembles and the best fits of all settings
+(median $\hat R$ of $\xi$ 1.36 against 1.70 with \texttt{'burnin'}).
+
+\emph{Frequency continuation of the burn-in} (\texttt{opt.fcont\_burn},
+off by default): one low-pass period per stage of \texttt{'lin'} or
+\texttt{'lin\_burnin'}, the last 0 (full band), e.g.\ $[50,25,0]$~s; the
+data and the operators are low-passed in the early stages and the noise
+levels rescaled at every change. In the line test $[50,25,0]$ gave no gain
+over \texttt{'lin\_burnin'} alone and a worse $\xi$ below 250~km.
 
 \subsection{Checking the linearization (D5)}
 \texttt{D5\_step2\_check\_linearization.m} evaluates, by full MINEOS and
@@ -1111,6 +1283,51 @@ those of the setup, and \texttt{disp\_noise\_hier} samples an error
 multiplier per wave type. If $\xi$ is recovered here but not by the
 waveform inversion, the problem is in the waveform and nuisance part;
 otherwise in the resolution, the parameterization or the linearization.
+
+\subsection{Line and NoMelt tests of the sampler (December 2026)}\label{sec:linetests}
+One event recorded on a line of 41 stations at 4961~km (\texttt{line2g\_x03\_*})
+and the NoMelt array geometry with 11 events (\texttt{nomelt2g\_x03\_*}),
+synthetic data of PA5 with branches 0--3 and noise 0.005 of the peak; the
+step-1 reference \texttt{RLinv\_step1\_s1AN\_x03} (Rayleigh, Love and ambient
+noise; $\xi=1.03$ start); three ambient-noise dispersion sets in step 2.
+In every run without the joint move the ensembles stopped at different
+places along one ridge: shallow (7--60~km) $\xi$ too low and deep
+(160--250~km) $\xi$ too high, with the two errors correlated at
+$r\approx-0.8$ over 80 ensembles (\texttt{results/ridge\_check\_line2g\_x03/}).
+Line tests, 4 ensembles unless noted (band means of $\xi$; true 1.077,
+1.064, 1.001):
+\begin{center}\footnotesize
+\begin{tabular}{lccccc}
+\toprule
+run & $\xi$ & $\xi$ & median $\hat R$ & truth in 5--95\% & gap to \\
+    & 7--60 km & 160--250 km & $\vsv/\vsh/\xi$ & $\vsv/\vsh/\xi$ & $\ln\mathcal{L}^{\rm true}$ \\
+\midrule
+no joint move (10 ens.) & 1.051 & 1.037 & 1.76/1.86/1.96 & 77/58/59\% & 1214--2013 \\
+joint move (10 ens.) & 1.068 & 1.026 & 2.10/2.06/2.30 & 75/54/64\% & 669--1317 \\
++ restart + width cap & 1.070 & 1.017 & 1.62/1.42/1.70 & 66/32/79\% & 1021--1442 \\
++ \texttt{lin\_burnin} & 1.069 & 1.018 & 1.47/1.28/1.36 & 67/44/73\% & 829--1265 \\
++ \texttt{fcont\_burn} $[50,25,0]$ & 1.072 & 1.021 & 1.65/1.18/1.30 & 45/29/57\% & 1180--1253 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The joint move moves the ensembles along the ridge toward the truth; the
+restart makes them agree; \texttt{lin\_burnin} gives the best agreement and
+fits. With a Rayleigh-only isotropic step 1 (20--150~s) and no step-2
+dispersion data the $\xi$ recovery was the same and $\vsv$ worse. In the
+NoMelt geometry with the defaults (\texttt{nomelt2g\_x03\_def}) the shallow
+$\xi$ was recovered ($+0.003$) and the deep error halved ($+0.024$), but the
+full reference update was rejected, the posteriors were narrow (truth inside
+the 5--95\% range for 33--40\% of the profile) and the ensembles disagreed
+($\hat R$ of $\vsv$ 2.8).
+
+\emph{Unmodeled overtones.} With data containing branches 0--15 and 4
+modeled branches (\texttt{line16g\_x03\_taudj\_sx\_jb2\_rs\_wc}) the result is
+strongly biased below 160~km: at 250--350~km $\xi$ is $+0.057$, $\vsh$
+$+0.21$~km/s and $\vsv$ $+0.077$~km/s too high (4-branch data: $+0.001$,
+$+0.010$, $+0.009$), and the shallow $\xi$ is $-0.029$ too low. Part of the
+overtone energy is absorbed as noise (noise levels up to 4.1 times the true
+level), the rest maps into the structure. Modeling 4 branches is not
+enough when the data contain the full overtone sum.
 
 \paragraph{Oracle runs.} With the true model as reference
 (\texttt{prep\_trueref}) and \texttt{opt.fix\_nuisance}, or with
