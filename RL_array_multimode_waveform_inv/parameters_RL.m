@@ -174,13 +174,14 @@ opt = opt_defaults(opt, struct( ...
     'jumpd_ngn', 2, ...                  % Gauss-Newton steps per candidate of that check
     'eta_free', false, ...               % eta: false = held at the reference model; true = a free
     ...                                  %   B-spline profile (prior U[etamin, etamax], default 0.80-1.05)
-    'update_ref', 'burnin', ...          % 'lin': only the MINEOS linearization of the dispersion is
+    'update_ref', 'lin_burnin', ...      % 'lin': only the MINEOS linearization of the dispersion is
     ...                                  %   updated, lin_updates times during the burn-in (waveform reference of
-    ...                                  %   step 1 kept, so tau, dth, B keep their meaning); 'burnin' (default): recompute
+    ...                                  %   step 1 kept, so tau, dth, B keep their meaning); 'burnin': recompute
     ...                                  %   the whole reference (MINEOS + idagrn6) once at the end of burn-in
     ...                                  %   from the mean model of all chains; 'none': keep step 1
-    ...                                  %   'lin_burnin': lin_updates-1 linearization updates, then the full
-    ...                                  %   'burnin' update after the last burn-in stage (kept as 'lin' if rejected)
+    ...                                  %   'lin_burnin' (default): lin_updates-1 linearization updates, then the full
+    ...                                  %   'burnin' update after the last burn-in stage (kept as 'lin' if rejected;
+    ...                                  %   line tests: R-hat xi 1.36 vs 1.70 with 'burnin', better fits)
     'pt_restart', 'refT1_TNjitter', ...  % after an ACCEPTED full reference update ('burnin', 'lin_burnin'): '' keeps
     ...                                  %   the burn-in states; 'refT1_TNjitter' / 'ref' / 'refT1_TNrandom' restarts
     ...                                  %   the PT states around the updated reference (the burn-in mean, as
@@ -194,7 +195,7 @@ opt = opt_defaults(opt, struct( ...
     'fcont_burn', [], ...                % frequency continuation of the burn-in: low-pass period (s) of each burn-in
     ...                                  %   stage (update_ref 'lin'/'lin_burnin', one per lin_updates stage), last 0 =
     ...                                  %   full band, e.g. [40 25 0]; [] = off (full band throughout)
-    'lin_updates', 3, ...                % 'lin': number of linearization updates, evenly spaced over the burn-in
+    'lin_updates', 3, ...                % 'lin' / 'lin_burnin': number of burn-in stages (linearization updates), evenly spaced
     ...                                  %   (tests: with 3 the states' dispersion change at the last one is ~0.01-0.1 % rms)
     'upd_frac', 0.2, ...                 % fraction of the burn-in (its end) averaged for the update
     'upd_ngn',  10, ...                  % Gauss-Newton steps per state to move tau, dth, B to the new reference
