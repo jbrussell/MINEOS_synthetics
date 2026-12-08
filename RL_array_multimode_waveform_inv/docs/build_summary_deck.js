@@ -89,7 +89,7 @@ s.addText("Where the inversion stands", { placeholder: "title" });
 const stats = [
   ["0.009", "mean |ξ error| in the best line test (from 0.020 without the joint move)", C.accent3],
   ["1.36", "median R-hat of ξ with restart + lin_burnin (from 2.30)", C.accent2],
-  ["+0.057", "deep (250–350 km) ξ bias when the data hold 16 branches and 4 are modeled", C.accent1],
+  ["+0.057", "deep (250–350 km) ξ bias with 16-branch data and 4 modeled; +0.004 with 8 modeled", C.accent1],
 ];
 stats.forEach(([v, l, col], i) => {
   const x = 0.6 + i * 4.1;
@@ -297,11 +297,12 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("Unmodeled overtones bias the deep structure", { placeholder: "title" });
 const bands = ["7–60 km", "60–160 km", "160–250 km", "250–350 km"];
 s.addChart(pres.charts.BAR, [
-  { name: "data: 4 branches", labels: bands, values: [-0.007, -0.009, 0.016, 0.001] },
-  { name: "data: 16 branches", labels: bands, values: [-0.029, -0.005, 0.039, 0.057] },
+  { name: "4-branch data, 4 modeled", labels: bands, values: [-0.007, -0.009, 0.016, 0.001] },
+  { name: "16-branch data, 4 modeled", labels: bands, values: [-0.029, -0.005, 0.039, 0.057] },
+  { name: "16-branch data, 8 modeled", labels: bands, values: [-0.014, -0.017, 0.025, 0.004] },
 ], {
-  x: 0.6, y: 1.45, w: 7.4, h: 5.4, barDir: "col", barGrouping: "clustered", chartColors: [HEX.accent5, HEX.accent1],
-  showTitle: true, title: "ξ error by depth band, 4 modeled branches", titleFontSize: 14, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
+  x: 0.6, y: 1.45, w: 7.4, h: 5.4, barDir: "col", barGrouping: "clustered", chartColors: [HEX.accent5, HEX.accent1, HEX.accent3],
+  showTitle: true, title: "ξ error by depth band (ensemble mean − truth)", titleFontSize: 14, titleColor: HEX.dk2, titleFontFace: "+mn-lt",
   showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "+0.000;-0.000", dataLabelFontSize: 11, dataLabelColor: HEX.dk1, dataLabelFontFace: "+mn-lt",
   catAxisLabelColor: HEX.dk1, catAxisLabelFontSize: 12, catAxisLabelFontFace: "+mn-lt",
   valAxisLabelColor: "7A8796", valAxisLabelFontSize: 11, valAxisLabelFontFace: "+mn-lt", valAxisLabelFormatCode: "0.00",
@@ -310,19 +311,19 @@ s.addChart(pres.charts.BAR, [
 });
 bullets(s, [
   "Same line test; the \"true\" waveforms contain branches 0–15, the inversion models 0–3",
-  "Deep V_SH +0.21 km/s and V_SV +0.077 km/s too fast at 250–350 km; every ensemble shows it",
-  "Part of the overtone energy goes into the noise (σ up to 4.1× the true level), the rest into structure",
-  "Reference update rejected; coverage drops to 20–47%",
-  "Running now: the same data modeling 8 branches; its reference update was accepted",
+  "With 4 modeled: deep V_SH +0.21 km/s, V_SV +0.077 km/s too fast at 250–350 km; reference update rejected",
+  "With 8 modeled: deep bias mostly gone (ξ +0.004, V_SH +0.03 km/s); update accepted",
+  "A residual bias remains at 60–250 km; ξ coverage only 43%",
+  "Leftover branches 8–15 go mostly into the Rayleigh noise (σ 4.6× the true level)",
 ], { x: 8.4, y: 1.6, w: 4.3, h: 5.2, fontSize: 14 });
-s.addNotes("line16g_x03_taudj_sx_jb2_rs_wc vs line2g_x03_taudj_sx_jb2_rs_wc. The 8-branch rerun (line16g_..._m8) was in its sampling phase when this deck was made.");
+s.addNotes("line16g_x03_taudj_sx_jb2_rs_wc vs line2g_x03_taudj_sx_jb2_rs_wc. 8-branch run: line16g_x03_taudj_sx_jb2_rs_wc_m8 (nm 8, same data and settings).");
 
 // ======================================================================
 pres.addSection({ title: "Next steps" });
 s = pres.addSlide({ masterName: "SECTION_DARK", sectionTitle: "Next steps" });
 s.addText("Next steps", { placeholder: "title" });
 const nx = [
-  ["Overtones", "Finish the 8-branch test; decide how many branches to model, or shape windows to limit overtone leakage", C.accent1],
+  ["Overtones", "8 modeled branches remove most of the deep bias; test 12–16, or shape windows to limit the rest", C.accent1],
   ["Time-shift prior", "True Love delays (−20 to −37 s) exceed the τ prior std of 15 s: test a wider prior", C.accent4],
   ["NoMelt", "Understand the rejected reference update and the narrow, disagreeing posteriors", C.accent2],
   ["Real data", "Run the defaults on NoMelt data with the archived setup as a template", C.accent3],
