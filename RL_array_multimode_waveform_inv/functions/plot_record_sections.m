@@ -87,10 +87,11 @@ for wv = 1:2
     if fig_close_mode, close(fig); end
     % ---- one panel per event ----
     fig = numbered_figure(2000 + 2*wv, 'position', [50 50 1900 1250]);
-    nr = 3; nc = ceil(nev/nr);
+    nr = min(3, nev); nc = ceil(nev/nr);             % panel grid sized to the number of events
+    cp_ = 0.96/nc; rp_ = 0.915/nr;                    % column and row pitch (figure units)
     for e = 1:nev
         ir = ceil(e/nc); icol = e - (ir - 1)*nc;     % tight panel layout
-        axes('position', [0.04 + (icol - 1)*0.192, 0.07 + (nr - ir)*0.305, 0.17, 0.255]); hold on; box on;
+        axes('position', [0.04 + (icol - 1)*cp_, 0.07 + (nr - ir)*rp_, 0.885*cp_, 0.836*rp_]); hold on; box on;
         de = D(e, :); rng_ = max(de) - min(de);
         sp = max(rng_, 0.5) / nst * 1.6;            % half-amplitude of a trace (deg)
         sn = max(abs(Ut{e}(:)));                    % one normalization per event

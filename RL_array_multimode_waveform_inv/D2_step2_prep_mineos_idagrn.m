@@ -37,25 +37,4 @@ else                                        % an existing card (e.g. the true mo
 end
 P = prep_mineos_idagrn(o);
 fprintf('cached in %s: data branches 0-%d, modeled branches 0-%d\n', opt.prepfile, opt.nbranch_data-1, opt.nm-1);
-Pp = P;                                     % record sections of the data: from the event files
-win_ = {{}, {}};                            % automatic windows of A3 (event.winpara), if picked yet
-ty_ = 'TS';
-for wv = 1:2
-    for e = 1:numel(P.ev)
-        Dd = [];
-        if strcmp(opt.data_source, 'aswms') || exist(fullfile(opt.aswms_dir, 'eventmat'), 'dir') == 7
-            Dd = read_event_data(opt, P.ev(e), P.sta.name, opt.aswms_components{wv}, P.t);
-        end
-        if strcmp(opt.data_source, 'aswms')
-            if isempty(Dd), u = zeros(numel(P.t), numel(P.sta.name)); else, u = Dd.U; u(~isfinite(u)) = 0; end
-            Pp.(['u_true_' ty_(wv)]){e} = u;
-        end
-        if ~isempty(Dd) && ~isempty(Dd.winpara)
-            win_{wv}{e} = struct('winpara', Dd.winpara, 'dist', Dd.dist, 'toff', Dd.toff);
-        else
-            win_{wv}{e} = [];
-        end
-    end
-end
-plot_record_sections(Pp, 'figs_step2', optget(opt, 'fc', []), win_);
-fprintf('record sections in figs_step2/\n');
+record_sections_from_prep(opt, P, 'figs_step2');   % record sections of the data with the reference
