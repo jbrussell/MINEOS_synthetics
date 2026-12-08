@@ -75,3 +75,25 @@ Reading: the shallow/deep xi trade-off is largely resolved (shallow xi on the tr
 ensembles fit better than any earlier NoMelt ensemble (gap ~3,900-4,000), but the posteriors are much narrower
 (xi 5-95 width 0.021 vs 0.059-0.084), so coverage drops to 30-40 %, and the ensembles disagree (Vsv R-hat 2.8).
 Deep Vsv is now too slow (-0.033). Joint move at T = 1: cov 8-10 %, hess 30-35 %; 0-3 Hessian widths capped.
+
+--- Rerun locally (added 2026-12-08) ---
+This archive also holds everything a rerun needs (~220 MB; force-added past .gitignore for this run only):
+  data/ASWMS_nomelt/                 synthetic waveform data (eventmat, sacdata, winpara) and the reference
+                                     branch synthetics (branchmat/RLinv_step1_s1AN_x03/), synth_truth.mat
+  data/CARDS/                        model cards: pa5_5km.card (truth), RLinv_step1_s1AN_x03.card (step-1 reference)
+  data/ambient_noise/ant_*.mat       the three step-2 dispersion sets (opt.s2_disp_sets)
+  step1/step1_s1AN_x03.mat           step-1 result (opt.s1_file)
+  step2/prep_nomelt2_x03.mat         step-2 prep (reference MINEOS tables/kernels, idagrn6 synthetics)
+  parameters/opt_used.mat            the exact options
+Not included: the chains (step2/chain_*.mat) and the updated-reference prep; rerunning recreates them.
+From RL_array_multimode_waveform_inv/ (the code of commit f6cfbdf or later; run_MINEOS and FORTRAN/bin built):
+  cp results/nomelt2g_x03_def/data/CARDS/*.card ../run_MINEOS/CARDS/
+  cp results/nomelt2g_x03_def/data/ambient_noise/ant_*.mat .
+  cp results/nomelt2g_x03_def/step1/step1_s1AN_x03.mat .
+  >> opt = load_project('nomelt2g_x03_def', true);   % waveform data and prep file from this archive
+  >> opt.project_tag = 'nomelt2g_x03_def_local';      % new name, so this archive is not overwritten
+  >> D3_step2_waveform_inv                            % setup, burn-in, reference update, sampling; D4 at the end
+Notes: the archived options were 4 ensembles (opt.nens), update_ref 'burnin' (the default is now 'lin_burnin';
+set opt.update_ref to change), 6 temperatures, NoMelt burn-in ~5 s per iteration per ensemble (about 2.5 h for
+the run on 4 cores; run ensembles in parallel with ENSEMBLES="n" as in queue_nomelt2g_x03_def.sh, BURN_ONLY=1
+for the burn-ins first).
