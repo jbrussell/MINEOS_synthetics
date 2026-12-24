@@ -57,6 +57,9 @@ here = fileparts(fileparts(mfilename('fullpath')));   % package folder
 if exist(prepfile, 'file') == 2
     P = load(prepfile); P = P.P;
     fprintf('loaded %s\n', prepfile);
+    % the MINEOS folder of this installation, not the one stored in the file (a prep file
+    % made elsewhere, e.g. an archived one, points to a folder that may not exist here)
+    P.mdir = og('mdir', fullfile(here, '..', 'run_MINEOS')); addpath(fullfile(P.mdir, 'functions'));
     % prep files made before the event reader had the centroid time t_cent
     % (needed by read_event_data.m): re-read the events (cheap, same order)
     if ~isfield(P.ev, 't_cent')
