@@ -53,11 +53,12 @@ Test 2 (time-shift prior): line2g_x03_taudj_sx_jb2_rs_wc_lb (the line run with t
 are larger than the 15 s prior std. Run script queue_line_tp50.sh.
 
 Run in a new container: MINEOS and idagrn6 rebuilt for Linux (idagrn6 linked against a minimal SAC writer), and
-the line data (A0-A3, ASWMS_line/) and prep_line2_x03.mat rebuilt there. The rebuilt toolchain gives log L(true) about
-94 lower than the archived runs on identical data (NoMelt: 287516.0 vs 287610.1; line, tau_prior 15: 64015.4 vs
-64109.5), so log L values are compared within each run (gap = log L(true) - posterior median log L per chain).
+the line data (A0-A3, ASWMS_line/) and prep_line2_x03.mat rebuilt there. The log L(true) printed at the setup is 94
+lower than D4's recomputation in this container (D4's value at the original reference reproduces the archived NoMelt
+run exactly, 287,610.1, on the archived data), so the D4 values (summary.txt) are the ones to compare across runs.
 
-- log L(true) at the setup: 64441.4 with tau_prior 50, 64015.4 with tau_prior 15 (same data and toolchain): +426,
+- log L(true) at the setup: 64441.4 with tau_prior 50, 64015.4 with tau_prior 15 (same data and toolchain): +426
+  (D4: 64,536 vs 64,110 archived),
   i.e. the 15 s prior penalises the true path delays.
 - both linearization updates done; full update accepted (log L(true) 64,536 -> 66,400; end-of-burn-in states +806
   to +888); restart in all 4 ensembles.
